@@ -1,0 +1,96 @@
+syntax = "proto3";
+
+package rdesk.v1;
+
+// Types shared by the WebSocket and DataChannel protocols. See docs/PROTOCOL.md.
+//
+// Compatibility rules: field numbers are never reused, fields are only added, and the meaning
+// of an existing field never changes. Every enum has 0 = *_UNSPECIFIED.
+//
+// IDs (device_id, session_id, transfer_id, request_id) are UUIDs in text form.
+
+// A machine-readable error. `code` matches the `code` of the REST Problem type.
+message ErrorInfo {
+  string code = 1;
+  string message = 2;
+}
+
+enum DevicePresenceState {
+  DEVICE_PRESENCE_STATE_UNSPECIFIED = 0;
+  // The agent is connected and the Mac is awake.
+  DEVICE_PRESENCE_STATE_ONLINE = 1;
+  // The agent reported that the Mac is going to sleep.
+  DEVICE_PRESENCE_STATE_SLEEP = 2;
+  // No agent connection.
+  DEVICE_PRESENCE_STATE_OFFLINE = 3;
+}
+
+enum SessionEndReason {
+  SESSION_END_REASON_UNSPECIFIED = 0;
+  // The viewer ended the session.
+  SESSION_END_REASON_USER_DISCONNECT = 1;
+  // The user ended the session on the Mac.
+  SESSION_END_REASON_AGENT_DISCONNECT = 2;
+  // Another viewer took the session over (WebSocket close code 4409 for the old viewer).
+  SESSION_END_REASON_TAKEN_OVER = 3;
+  // The agent did not accept the session in time.
+  SESSION_END_REASON_AGENT_TIMEOUT = 4;
+  // ICE could not connect, neither directly nor through TURN.
+  SESSION_END_REASON_ICE_FAILED = 5;
+  // The viewer WebSocket closed and did not come back in time.
+  SESSION_END_REASON_VIEWER_LOST = 6;
+  // The agent WebSocket closed and did not come back in time.
+  SESSION_END_REASON_AGENT_LOST = 7;
+  SESSION_END_REASON_MAX_DURATION = 8;
+  SESSION_END_REASON_DEVICE_REVOKED = 9;
+  SESSION_END_REASON_SERVER_SHUTDOWN = 10;
+  SESSION_END_REASON_ERROR = 11;
+}
+
+// How the WebRTC connection of a session is carried.
+enum ConnectionType {
+  CONNECTION_TYPE_UNSPECIFIED = 0;
+  CONNECTION_TYPE_P2P = 1;
+  CONNECTION_TYPE_RELAY_UDP = 2;
+  CONNECTION_TYPE_RELAY_TCP = 3;
+  CONNECTION_TYPE_RELAY_TLS = 4;
+}
+
+// Video quality chosen by the viewer. The agent maps each preset to resolution, fps and bitrate.
+enum QualityPreset {
+  QUALITY_PRESET_UNSPECIFIED = 0;
+  QUALITY_PRESET_SMOOTH = 1;
+  QUALITY_PRESET_BALANCED = 2;
+  QUALITY_PRESET_SHARP = 3;
+}
+
+// macOS permissions the agent needs.
+enum Permission {
+  PERMISSION_UNSPECIFIED = 0;
+  PERMISSION_SCREEN_RECORDING = 1;
+  PERMISSION_ACCESSIBILITY = 2;
+}
+
+// A STUN or TURN server, in the shape of the browser's RTCIceServer.
+message IceServer {
+  repeated string urls = 1;
+  string username = 2;
+  string credential = 3;
+}
+
+// Liveness probe. The receiver answers with Pong carrying the same ts_ms.
+message Ping {
+  // Sender's clock, Unix milliseconds.
+  int64 ts_ms = 1;
+}
+
+message Pong {
+  // Copied from the Ping.
+  int64 ts_ms = 1;
+}
+
+// Ends a session. Sent by the agent, the server, or the viewer (with USER_DISCONNECT).
+message SessionEnd {
+  string session_id = 1;
+  SessionEndReason reason = 2;
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@rdesk/codegen-tools",
+  "private": true,
+  "description": "Pinned code generators and contract linters. Kept apart because openapi-typescript needs the TypeScript 5 compiler API, which TypeScript 7 does not provide.",
+  "devDependencies": {
+    "@bufbuild/protobuf": "2.17.0",
+    "@bufbuild/protoc-gen-es": "2.17.0",
+    "@redocly/cli": "2.94.0",
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

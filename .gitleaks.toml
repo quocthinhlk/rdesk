@@ -1,0 +1,7 @@
+# Extends the default rules. Every allowlist entry needs a reason.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Base64 of sample Protobuf messages for cross-language tests, not secrets"
+paths = ['''^proto/testdata/golden\.json$''']

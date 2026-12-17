@@ -1,0 +1,34 @@
+syntax = "proto3";
+
+package rdesk.v1;
+
+// WebRTC signaling, relayed unchanged by the server between the agent and the viewer of one
+// session. The agent always creates the offer.
+message Signal {
+  string session_id = 1;
+
+  oneof payload {
+    SdpOffer offer = 10;
+    SdpAnswer answer = 11;
+    IceCandidate candidate = 12;
+    IceRestartRequest ice_restart_request = 13;
+  }
+}
+
+message SdpOffer {
+  string sdp = 1;
+}
+
+message SdpAnswer {
+  string sdp = 1;
+}
+
+// One trickled ICE candidate, as in the browser's RTCIceCandidateInit.
+message IceCandidate {
+  string candidate = 1;
+  string sdp_mid = 2;
+  uint32 sdp_mline_index = 3;
+}
+
+// Sent by the viewer when ICE fails; the agent answers with a new offer with ICE restart.
+message IceRestartRequest {}

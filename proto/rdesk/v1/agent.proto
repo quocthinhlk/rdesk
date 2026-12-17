@@ -1,0 +1,138 @@
+syntax = "proto3";
+
+package rdesk.v1;
+
+import "rdesk/v1/common.proto";
+import "rdesk/v1/signal.proto";
+
+// Frames on WSS /v1/agent/ws, one binary WebSocket message each (at most 64 KiB).
+//
+// Envelope fields, shared by every frame type:
+//   version         protocol version, currently 1
+//   msg_id          per-connection counter of the sender, starting at 1
+//   correlation_id  msg_id of the frame this one answers, 0 if none
+//   ts_unix_ms      sender's clock
+
+// Agent to server.
+message AgentFrame {
+  uint32 version = 1;
+  uint64 msg_id = 2;
+  uint64 correlation_id = 3;
+  int64 ts_unix_ms = 4;
+
+  oneof payload {
+    Hello hello = 10;
+    AuthResponse auth_response = 11;
+    Heartbeat heartbeat = 12;
+    StateUpdate state_update = 13;
+    SessionAccept session_accept = 14;
+    SessionReject session_reject = 15;
+    SessionConnected session_connected = 16;
+    SessionEnd session_end = 17;
+    Signal signal = 18;
+    ActionAudit action_audit = 19;
+  }
+}
+
+// Server to agent.
+message ServerFrame {
+  uint32 version = 1;
+  uint64 msg_id = 2;
+  uint64 correlation_id = 3;
+  int64 ts_unix_ms = 4;
+
+  oneof payload {
+    AuthChallenge auth_challenge = 10;
+    AuthOk auth_ok = 11;
+    SessionRequest session_request = 12;
+    SessionEnd session_end = 13;
+    Signal signal = 14;
+    Revoked revoked = 15;
+    ErrorInfo error = 16;
+  }
+}
+
+// First frame after the WebSocket opens.
+message Hello {
+  string device_id = 1;
+  string agent_version = 2;
+  string os_version = 3;
+}
+
+// ECDSA P-256 with SHA-256, DER encoded, over
+// "rdesk-agent-auth-v1" || nonce || device_id (UTF-8).
+message AuthResponse {
+  bytes signature = 1;
+}
+
+message Heartbeat {}
+
+enum AgentState {
+  AGENT_STATE_UNSPECIFIED = 0;
+  AGENT_STATE_ACTIVE = 1;
+  AGENT_STATE_WILL_SLEEP = 2;
+  AGENT_STATE_DID_WAKE = 3;
+  AGENT_STATE_SCREEN_LOCKED = 4;
+  AGENT_STATE_SCREEN_UNLOCKED = 5;
+}
+
+message StateUpdate {
+  AgentState state = 1;
+  repeated Permission permissions_missing = 2;
+}
+
+message SessionAccept {
+  string session_id = 1;
+}
+
+enum SessionRejectReason {
+  SESSION_REJECT_REASON_UNSPECIFIED = 0;
+  // The agent already serves another session.
+  SESSION_REJECT_REASON_BUSY = 1;
+  // Screen Recording or Accessibility is missing.
+  SESSION_REJECT_REASON_PERMISSIONS_MISSING = 2;
+  // The user turned remote access off on the Mac.
+  SESSION_REJECT_REASON_DISABLED_BY_USER = 3;
+  SESSION_REJECT_REASON_ERROR = 4;
+}
+
+message SessionReject {
+  string session_id = 1;
+  SessionRejectReason reason = 2;
+}
+
+// The WebRTC connection is up; reported for audit and display.
+message SessionConnected {
+  string session_id = 1;
+  ConnectionType connection_type = 2;
+}
+
+// A privileged action run on the Mac, recorded in the audit log. Never carries content
+// (no clipboard text, file data or key strokes).
+message ActionAudit {
+  string action = 1;
+  string target = 2;
+}
+
+message AuthChallenge {
+  // 32 random bytes.
+  bytes nonce = 1;
+  int64 server_time_ms = 2;
+}
+
+message AuthOk {
+  uint32 heartbeat_interval_s = 1;
+  string device_name = 2;
+}
+
+// Asks the agent to start a session. The agent answers with SessionAccept and then an offer,
+// or with SessionReject.
+message SessionRequest {
+  string session_id = 1;
+  repeated IceServer ice_servers = 2;
+  string viewer_user_agent = 3;
+  QualityPreset requested_preset = 4;
+}
+
+// The device was revoked. The server then closes the WebSocket with code 4403.
+message Revoked {}

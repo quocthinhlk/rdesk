@@ -1,0 +1,70 @@
+syntax = "proto3";
+
+package rdesk.v1;
+
+import "rdesk/v1/common.proto";
+import "rdesk/v1/signal.proto";
+
+// Frames on WSS /v1/viewer/ws, one binary WebSocket message each (at most 64 KiB).
+// The envelope fields have the same meaning as in AgentFrame.
+
+// Viewer to server.
+message ViewerFrame {
+  uint32 version = 1;
+  uint64 msg_id = 2;
+  uint64 correlation_id = 3;
+  int64 ts_unix_ms = 4;
+
+  oneof payload {
+    SubscribeDevices subscribe_devices = 10;
+    SessionJoin session_join = 11;
+    Signal signal = 12;
+    SessionEnd session_end = 13;
+    Ping ping = 14;
+  }
+}
+
+// Server to viewer.
+message ViewerServerFrame {
+  uint32 version = 1;
+  uint64 msg_id = 2;
+  uint64 correlation_id = 3;
+  int64 ts_unix_ms = 4;
+
+  oneof payload {
+    DevicePresence device_presence = 10;
+    SessionReady session_ready = 11;
+    Signal signal = 12;
+    SessionEnded session_ended = 13;
+    ErrorInfo error = 14;
+    Pong pong = 15;
+  }
+}
+
+// Start receiving DevicePresence for every device of the user's organization. The server sends
+// the current state of each device first, then changes.
+message SubscribeDevices {}
+
+// Attach this WebSocket to a session granted by POST /v1/devices/{id}/sessions.
+message SessionJoin {
+  string session_id = 1;
+}
+
+message DevicePresence {
+  string device_id = 1;
+  DevicePresenceState state = 2;
+  int64 since_ms = 3;
+  int64 last_seen_ms = 4;
+  // Empty when the device has no session.
+  string active_session_id = 5;
+}
+
+// The agent accepted the session; the offer follows as a Signal.
+message SessionReady {
+  string session_id = 1;
+}
+
+message SessionEnded {
+  string session_id = 1;
+  SessionEndReason reason = 2;
+}

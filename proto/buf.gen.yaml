@@ -1,3 +1,21 @@
-# Code generators for Go, TypeScript and Swift are added in P04.
+# Run from proto/ with `task gen`. Plugin versions must match the runtime libraries:
+#   protoc-gen-go        server/go.mod (tool)            google.golang.org/protobuf
+#   protoc-gen-es        web/tools/codegen/package.json  @bufbuild/protobuf in web/packages/proto
+#   protoc-gen-swift     remote plugin below             swift-protobuf in macos/Packages/RDProto
 version: v2
-plugins: []
+clean: true
+managed:
+  enabled: true
+  override:
+    - file_option: go_package_prefix
+      value: github.com/quocthinhlk/rdesk/server/gen/proto
+plugins:
+  - local: ["go", "-C", "../server", "tool", "protoc-gen-go"]
+    out: ../server/gen/proto
+    opt: paths=source_relative
+  - local: ../web/tools/codegen/node_modules/.bin/protoc-gen-es
+    out: ../web/packages/proto/src/gen
+    opt: target=ts
+  - remote: buf.build/apple/swift:v1.44.0
+    out: ../macos/Packages/RDProto/Sources/RDProto/Generated
+    opt: Visibility=Public

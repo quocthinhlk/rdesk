@@ -1,0 +1,312 @@
+syntax = "proto3";
+
+package rdesk.v1;
+
+import "rdesk/v1/common.proto";
+
+// Messages on the WebRTC DataChannels. Each channel carries one root message type, one binary
+// DataChannel message per root message (at most 64 KiB):
+//
+//   input-motion, input  InputEvent
+//   cursor               CursorState
+//   clipboard            ClipboardMessage
+//   file                 FileMessage
+//   control              ControlMessage
+
+// --- input-motion (unordered, maxRetransmits 0) and input (ordered, reliable) ----------------
+
+message InputEvent {
+  // Per-channel counter; lets the agent drop stale motion.
+  uint64 seq = 1;
+  // Viewer's clock, Unix milliseconds.
+  int64 ts_ms = 2;
+
+  oneof event {
+    PointerMove pointer_move = 10;
+    PointerButton pointer_button = 11;
+    Wheel wheel = 12;
+    Key key = 13;
+    TextInput text_input = 14;
+    ReleaseAll release_all = 15;
+  }
+}
+
+// Coordinates are fractions of the video frame in [0, 1], origin at the top left.
+message PointerMove {
+  float x = 1;
+  float y = 2;
+}
+
+enum PointerButtonType {
+  POINTER_BUTTON_TYPE_UNSPECIFIED = 0;
+  POINTER_BUTTON_TYPE_LEFT = 1;
+  POINTER_BUTTON_TYPE_RIGHT = 2;
+  POINTER_BUTTON_TYPE_MIDDLE = 3;
+  POINTER_BUTTON_TYPE_BACK = 4;
+  POINTER_BUTTON_TYPE_FORWARD = 5;
+}
+
+message PointerButton {
+  PointerButtonType button = 1;
+  bool down = 2;
+  uint32 click_count = 3;
+  float x = 4;
+  float y = 5;
+}
+
+// Scroll amount in CSS pixels; x and y as in PointerMove.
+message Wheel {
+  float dx = 1;
+  float dy = 2;
+  float x = 3;
+  float y = 4;
+}
+
+// Modifier bits for Key.modifiers.
+enum Modifier {
+  MODIFIER_UNSPECIFIED = 0;
+  MODIFIER_SHIFT = 1;
+  MODIFIER_CONTROL = 2;
+  MODIFIER_ALT = 4;
+  MODIFIER_META = 8;
+  MODIFIER_CAPS_LOCK = 16;
+}
+
+message Key {
+  // W3C KeyboardEvent.code, for example "KeyA". The agent maps it to a macOS virtual key.
+  string code = 1;
+  // W3C KeyboardEvent.key, informational.
+  string key = 2;
+  bool down = 3;
+  bool repeat = 4;
+  // OR of Modifier values.
+  uint32 modifiers = 5;
+}
+
+// Text typed as Unicode, without key mapping (paste-as-typing, IME results).
+message TextInput {
+  string text = 1;
+}
+
+// Release every key and button the agent holds down for this viewer.
+message ReleaseAll {}
+
+// --- cursor (unordered, maxRetransmits 0) ------------------------------------------------------
+
+message CursorState {
+  float x = 1;
+  float y = 2;
+  bool visible = 3;
+  // Stable per shape. The viewer caches images by shape_id.
+  uint32 shape_id = 4;
+  // Only sent the first time a shape_id appears.
+  bytes image_png = 5;
+  uint32 hotspot_x = 6;
+  uint32 hotspot_y = 7;
+  uint32 width = 8;
+  uint32 height = 9;
+}
+
+// --- clipboard (ordered, reliable) -------------------------------------------------------------
+
+message ClipboardMessage {
+  oneof payload {
+    ClipboardUpdate update = 10;
+    ClipboardAck ack = 11;
+  }
+}
+
+enum ClipboardOrigin {
+  CLIPBOARD_ORIGIN_UNSPECIFIED = 0;
+  CLIPBOARD_ORIGIN_VIEWER = 1;
+  CLIPBOARD_ORIGIN_AGENT = 2;
+}
+
+message ClipboardUpdate {
+  // Per-origin counter.
+  uint64 seq = 1;
+  ClipboardOrigin origin = 2;
+  repeated ClipboardItem items = 3;
+}
+
+message ClipboardItem {
+  // For example "text/plain" or "image/png".
+  string mime = 1;
+  bytes data = 2;
+}
+
+message ClipboardAck {
+  uint64 seq = 1;
+}
+
+// --- file (ordered, reliable) ------------------------------------------------------------------
+
+message FileMessage {
+  oneof payload {
+    ListDir list_dir = 10;
+    DirListing dir_listing = 11;
+    UploadStart upload_start = 12;
+    UploadReady upload_ready = 13;
+    Chunk chunk = 14;
+    ChunkAck chunk_ack = 15;
+    DownloadRequest download_request = 16;
+    DownloadStart download_start = 17;
+    TransferComplete transfer_complete = 18;
+    TransferCancel transfer_cancel = 19;
+    TransferError transfer_error = 20;
+  }
+}
+
+message ListDir {
+  string request_id = 1;
+  string path = 2;
+}
+
+message DirListing {
+  string request_id = 1;
+  string path = 2;
+  repeated DirEntry entries = 3;
+}
+
+message DirEntry {
+  string name = 1;
+  bool is_dir = 2;
+  uint64 size = 3;
+  int64 mtime_ms = 4;
+}
+
+// Viewer to agent. Resuming uses the same transfer_id; the agent answers with the offset it
+// already holds.
+message UploadStart {
+  string transfer_id = 1;
+  string name = 2;
+  uint64 size = 3;
+  string dest_dir = 4;
+}
+
+message UploadReady {
+  string transfer_id = 1;
+  // First byte the agent still needs.
+  uint64 offset = 2;
+}
+
+message Chunk {
+  string transfer_id = 1;
+  uint64 offset = 2;
+  // At most 60 KiB.
+  bytes data = 3;
+}
+
+message ChunkAck {
+  string transfer_id = 1;
+  // Offset after the last byte received and written.
+  uint64 offset = 2;
+}
+
+// Viewer to agent. offset > 0 resumes a download.
+message DownloadRequest {
+  string transfer_id = 1;
+  string path = 2;
+  uint64 offset = 3;
+}
+
+message DownloadStart {
+  string transfer_id = 1;
+  string name = 2;
+  uint64 size = 3;
+}
+
+// Sent by the side that sent the data; sha256 covers the whole file.
+message TransferComplete {
+  string transfer_id = 1;
+  bytes sha256 = 2;
+}
+
+message TransferCancel {
+  string transfer_id = 1;
+  string reason = 2;
+}
+
+message TransferError {
+  string transfer_id = 1;
+  string code = 2;
+  string message = 3;
+}
+
+// --- control (ordered, reliable) ---------------------------------------------------------------
+
+message ControlMessage {
+  oneof payload {
+    SetQuality set_quality = 10;
+    ResizeHint resize_hint = 11;
+    StatsReport stats_report = 12;
+    AgentStatus agent_status = 13;
+    SpecialAction special_action = 14;
+    ActionRequest action_request = 15;
+    ActionResult action_result = 16;
+    Ping ping = 17;
+    Pong pong = 18;
+  }
+}
+
+// Viewer to agent. Zero for max_fps or max_bitrate_kbps keeps the preset's value.
+message SetQuality {
+  QualityPreset preset = 1;
+  uint32 max_fps = 2;
+  uint32 max_bitrate_kbps = 3;
+}
+
+// Viewer to agent: the size of the video element, in CSS pixels.
+message ResizeHint {
+  uint32 width = 1;
+  uint32 height = 2;
+  float device_pixel_ratio = 3;
+}
+
+// Agent to viewer, about once a second.
+message StatsReport {
+  float capture_fps = 1;
+  float encode_ms_avg = 2;
+  uint32 target_bitrate_kbps = 3;
+  uint32 width = 4;
+  uint32 height = 5;
+}
+
+// Agent to viewer, whenever a value changes.
+message AgentStatus {
+  bool screen_locked = 1;
+  bool display_asleep = 2;
+  repeated Permission permissions_missing = 3;
+  // Secure Event Input is on (for example in a password field), so keys may be ignored.
+  bool secure_input = 4;
+}
+
+enum SpecialActionType {
+  SPECIAL_ACTION_TYPE_UNSPECIFIED = 0;
+  SPECIAL_ACTION_TYPE_LOCK_SCREEN = 1;
+  SPECIAL_ACTION_TYPE_MISSION_CONTROL = 2;
+  SPECIAL_ACTION_TYPE_APP_SWITCHER = 3;
+  SPECIAL_ACTION_TYPE_SPOTLIGHT = 4;
+  SPECIAL_ACTION_TYPE_FORCE_QUIT = 5;
+  SPECIAL_ACTION_TYPE_SHOW_DESKTOP = 6;
+}
+
+// Viewer to agent: a shortcut the browser cannot send itself.
+message SpecialAction {
+  SpecialActionType action = 1;
+}
+
+// Viewer to agent: a named action with string arguments. Each action is defined in
+// docs/PROTOCOL.md before it is used.
+message ActionRequest {
+  string request_id = 1;
+  string action = 2;
+  map<string, string> args = 3;
+}
+
+message ActionResult {
+  string request_id = 1;
+  bool ok = 2;
+  string error = 3;
+  string payload_json = 4;
+}
