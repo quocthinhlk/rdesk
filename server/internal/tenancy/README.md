@@ -1,5 +1,6 @@
 # tenancy
 
-Tổ chức và membership.
+Tổ chức và membership. `service` tạo org, thêm thành viên, liệt kê org của một user và kiểm tra
+membership. Membership không tồn tại trả `not_found`, nên không phân biệt được với org của người khác.
 
-Chia ba lớp: `handler/` (REST, WS), `service/` (nghiệp vụ, nơi duy nhất chứa quy tắc), `store/` (truy vấn sqlc). Module khác chỉ gọi vào `service`.
+Chia lớp: `service/` (nghiệp vụ), `store/` (sqlc). Chưa có REST ở Phase 1. Module khác chỉ gọi vào `service`.
