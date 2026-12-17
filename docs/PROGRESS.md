@@ -11,7 +11,7 @@ Tên của các prompt chưa nhận để trống, sẽ điền khi có.
 | P03 | Khung monorepo và CI | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
 | P04 | Contract (OpenAPI, Protobuf) | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
 | P05 | Nền tảng server (platform, schema, CLI, Docker) | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
-| P06 | | Chưa làm | | |
+| P06 | Identity và tenancy (đăng nhập, TOTP, phiên, CLI) | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
 | P07 | | Chưa làm | | |
 | P08 | | Chưa làm | | |
 | P09 | | Chưa làm | | |

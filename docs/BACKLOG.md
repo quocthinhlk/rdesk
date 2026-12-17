@@ -26,6 +26,13 @@
 - Hằng số sinh ra cho `Health.status` tên là `api.Ok`/`api.Unavailable` (quá chung chung). Có thể thêm
   `x-enum-varnames` trong openapi để đổi tên (P05).
 
+## Bảo mật
+
+- Đếm số lần thất bại theo cặp (IP, tài khoản) để giảm nguy cơ bị DoS qua cơ chế khóa tài khoản (P06).
+- Thêm cờ `--qr-invert` cho terminal nền sáng. QR hiện in khối sáng cho nền tối, theo kiểu `qrencode -t UTF8` (P06).
+- Rate limit và khóa tài khoản chuyển sang Redis khi chạy nhiều process (P06).
+- Thêm job dọn các phiên web đã hết hạn hoặc đã thu hồi (P06).
+
 ## Công cụ
 
 - Cân nhắc nâng Node từ 24 lên 26 (LTS hiện hành) khi máy dev nâng (P03).
@@ -33,5 +40,5 @@
 - Bỏ package `web/tools/codegen` (TypeScript 5) khi openapi-typescript hỗ trợ TypeScript 7 (P04).
 - Thêm lệnh `server healthcheck` để compose và Docker kiểm tra sức khỏe container (image distroless
   không có curl) (P05).
-- Image server đang 28,6 MB, sát ngưỡng 30 MB. Cần theo dõi khi thêm module; nếu vượt thì thêm cờ
+- Image server đang 29,1 MB (sau P06), sát ngưỡng 30 MB. Cần theo dõi khi thêm module; nếu vượt thì thêm cờ
   build hoặc bỏ bớt tzdata (P05).

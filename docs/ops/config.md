@@ -39,9 +39,17 @@ Thời lượng viết theo cú pháp Go (`90s`, `15m`, `2h`).
 ```
 server serve [--role=all|api|gateway]   # tắt êm trong 15 giây khi nhận SIGTERM
 server migrate up|down|status           # down lùi một migration
-server admin ...                        # bổ sung từ P06
+server admin bootstrap --email E --org-name N [--totp-secret S]
+server admin user reset-password --email E
+server admin user reset-totp --email E [--totp-secret S]
+server admin user sessions revoke-all --email E
 server version
 ```
+
+Các lệnh `admin` đọc mật khẩu từ stdin: trên terminal thì không hiện ký tự và hỏi lại lần hai,
+còn khi chạy trong script thì đọc từng dòng. Trong `task up`, có thể chạy:
+`docker compose --env-file .env -f deploy/docker-compose.dev.yml run --rm migrate admin bootstrap --email … --org-name …`
+(thêm `-T` khi đưa dữ liệu vào stdin qua pipe). Chi tiết bảo mật xem [docs/security/auth.md](../security/auth.md).
 
 `--role=api` chỉ phục vụ REST, `--role=gateway` chỉ phục vụ WebSocket. Mọi role đều có `/healthz` và
 `/readyz`. Phase 1 dùng `all`.
