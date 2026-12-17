@@ -8,8 +8,8 @@ vars:
   COMPOSE: docker compose --env-file .env -f deploy/docker-compose.dev.yml
   # Folders that hold generated code; task check fails when they differ from git.
   GEN_PATHS: >-
-    server/gen web/packages/proto/src/gen web/packages/api-client/src/schema.d.ts
-    macos/Packages/RDProto/Sources/RDProto/Generated
+    server/gen server/internal/*/store web/packages/proto/src/gen
+    web/packages/api-client/src/schema.d.ts macos/Packages/RDProto/Sources/RDProto/Generated
 
 tasks:
   default:
@@ -19,10 +19,11 @@ tasks:
   # --- whole repo -------------------------------------------------------------
 
   gen:
-    desc: Generate code from contracts (proto, OpenAPI)
+    desc: Generate code from contracts (proto, OpenAPI) and SQL queries (sqlc)
     cmds:
       - task: proto:gen
       - task: api:gen
+      - task: server:sqlc
 
   gen:check:
     desc: Fail if generated code differs from what is committed
@@ -47,9 +48,10 @@ tasks:
       - task: api:lint
 
   test:
-    desc: Run unit tests of every component
+    desc: Run the tests of every component (server integration tests need Docker)
     cmds:
       - task: server:test
+      - task: server:test:integration
       - task: web:test
       - task: mac:test
 
@@ -74,12 +76,12 @@ tasks:
   # --- development services ---------------------------------------------------
 
   up:
-    desc: Start PostgreSQL and wait until it is healthy
+    desc: Build the server image, start PostgreSQL, migrate, start the server on :8080
     preconditions:
       - sh: test -f .env
-        msg: "Missing .env. Run: cp .env.example .env, then fill in POSTGRES_PASSWORD."
+        msg: "Missing .env. Run: cp .env.example .env, then fill in POSTGRES_PASSWORD and RDESK_DATA_KEY."
     cmds:
-      - "{{.COMPOSE}} up -d --wait"
+      - "{{.COMPOSE}} up -d --build --wait"
 
   down:
     desc: Stop development services (data is kept)
@@ -92,10 +94,10 @@ tasks:
       - "{{.COMPOSE}} logs -f"
 
   dev:server:
-    desc: Run the server
+    desc: "Run the server on the host with .env (other commands: task dev:server -- migrate status)"
     dir: server
     cmds:
-      - go run ./cmd/server
+      - set -a && . ../.env && set +a && go run ./cmd/server {{.CLI_ARGS | default "serve"}}
 
   dev:web:
     desc: Run the viewer with Vite
@@ -115,6 +117,23 @@ tasks:
     dir: server
     cmds:
       - go test -race ./...
+
+  server:test:integration:
+    desc: Server tests against PostgreSQL in Docker (testcontainers)
+    dir: server
+    cmds:
+      - go test -race -tags integration ./...
+
+  server:sqlc:
+    desc: Generate the store packages from db/queries with sqlc
+    dir: server
+    sources:
+      - sqlc.yaml
+      - db/migrations/*.sql
+      - db/queries/*.sql
+      - tools/go.mod
+    cmds:
+      - go -C tools tool sqlc generate -f ../sqlc.yaml
 
   # --- web --------------------------------------------------------------------
 

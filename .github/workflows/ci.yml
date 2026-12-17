@@ -38,6 +38,9 @@ jobs:
               - api/**
               - web/tools/codegen/**
               - server/go.mod
+              - server/sqlc.yaml
+              - server/db/**
+              - server/tools/**
             server:
               - *contracts
               - server/**
@@ -59,7 +62,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          cache-dependency-path: |
+            server/go.sum
+            server/tools/go.sum
       - uses: go-task/setup-task@v2
       - uses: golangci/golangci-lint-action@v9
         with:
@@ -67,6 +72,10 @@ jobs:
           install-only: true
       - run: task server:lint
       - run: task server:test
+      # Docker is available on ubuntu runners; testcontainers starts PostgreSQL.
+      - run: task server:test:integration
+      - name: Build the server image
+        run: docker build --build-arg VERSION=${{ github.sha }} -t rdesk-server:ci server
 
   web:
     needs: changes
@@ -112,7 +121,9 @@ jobs:
       - uses: actions/setup-go@v7
         with:
           go-version-file: server/go.mod
-          cache-dependency-path: server/go.sum
+          cache-dependency-path: |
+            server/go.sum
+            server/tools/go.sum
       - uses: pnpm/action-setup@v6
         with:
           package_json_file: web/package.json
