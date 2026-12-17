@@ -36,6 +36,8 @@ jobs:
               - *shared
               - proto/**
               - api/**
+              - web/tools/codegen/**
+              - server/go.mod
             server:
               - *contracts
               - server/**
@@ -104,12 +106,40 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+        with:
+          # buf breaking reads the base commit from git history.
+          fetch-depth: 0
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
       - uses: bufbuild/buf-action@v1
         with:
           setup_only: true
       - uses: go-task/setup-task@v2
+      - run: task web:install
       - run: task proto:lint
-      # Generation and the generated-code diff check join here in P04.
+      - name: buf breaking
+        env:
+          # Pull requests compare with their base branch, pushes with the previous commit.
+          BASE: ${{ github.event_name == 'pull_request' && format('origin/{0}', github.base_ref) || github.event.before }}
+        run: |
+          if [ -z "$BASE" ] || [ "$BASE" = "0000000000000000000000000000000000000000" ]; then
+            echo "No base commit to compare with."
+          else
+            task proto:breaking AGAINST_REF="$BASE"
+          fi
+      - run: task api:lint
+      - run: task gen
+      - run: task gen:check
 
   security:
     runs-on: ubuntu-latest

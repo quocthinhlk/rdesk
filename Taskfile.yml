@@ -7,7 +7,9 @@ vars:
   CODE_SIGNING_ALLOWED: '{{.CODE_SIGNING_ALLOWED | default "YES"}}'
   COMPOSE: docker compose --env-file .env -f deploy/docker-compose.dev.yml
   # Folders that hold generated code; task check fails when they differ from git.
-  GEN_PATHS: server/gen web/packages/proto/src web/packages/api-client/src macos/Packages/RDProto
+  GEN_PATHS: >-
+    server/gen web/packages/proto/src/gen web/packages/api-client/src/schema.d.ts
+    macos/Packages/RDProto/Sources/RDProto/Generated
 
 tasks:
   default:
@@ -17,15 +19,17 @@ tasks:
   # --- whole repo -------------------------------------------------------------
 
   gen:
-    desc: Generate code from contracts (proto, OpenAPI, SQL)
+    desc: Generate code from contracts (proto, OpenAPI)
     cmds:
       - task: proto:gen
+      - task: api:gen
 
   gen:check:
     desc: Fail if generated code differs from what is committed
     cmds:
       - |
         changes=$(git status --porcelain -- {{.GEN_PATHS}})
+        # Untracked files count too: a new generated file must be committed.
         if [ -n "$changes" ]; then
           echo "Generated code is out of date. Run 'task gen' and commit:"
           echo "$changes"
@@ -39,6 +43,8 @@ tasks:
       - task: web:lint
       - task: mac:lint
       - task: proto:lint
+      - task: proto:breaking
+      - task: api:lint
 
   test:
     desc: Run unit tests of every component
@@ -114,7 +120,7 @@ tasks:
 
   web:install:
     dir: web
-    sources: [package.json, pnpm-lock.yaml, "*/*/package.json"]
+    sources: [package.json, pnpm-lock.yaml, pnpm-workspace.yaml, "*/*/package.json"]
     cmds:
       - pnpm install --frozen-lockfile
 
@@ -160,32 +166,54 @@ tasks:
     desc: Run Swift package tests
     cmds:
       - swift test --package-path macos/Packages/AgentCore
+      - swift test --package-path macos/Packages/RDProto
 
   mac:lint:
     dir: macos
     cmds:
-      # Package sources only: .build/ inside each package holds third-party code.
-      - xcrun swift-format lint --strict --recursive Apps Packages/*/Sources Packages/*/Tests Packages/*/Package.swift
+      # Skips generated code and .build/ (third-party checkouts).
+      - >-
+        find Apps Packages -name '*.swift' -not -path '*/.build/*' -not -path '*/Generated/*' -print0
+        | xargs -0 xcrun swift-format lint --strict
 
   # --- contracts --------------------------------------------------------------
 
   proto:lint:
     dir: proto
     cmds:
-      - buf config ls-lint-rules > /dev/null
+      - buf lint
+
+  proto:breaking:
+    desc: "Compare proto/ with a git ref (default HEAD): task proto:breaking AGAINST_REF=origin/main"
+    dir: proto
+    vars:
+      AGAINST_REF: '{{.AGAINST_REF | default "HEAD"}}'
+    cmds:
       - |
-        if [ -z "$(find . -name '*.proto')" ]; then
-          echo "No .proto files yet; buf lint skipped."
+        if git ls-tree -r --name-only "{{.AGAINST_REF}}" -- . | grep -q '\.proto$'; then
+          buf breaking --against "../.git#ref={{.AGAINST_REF}},subdir=proto"
         else
-          buf lint
+          echo "{{.AGAINST_REF}} has no .proto files; nothing to compare."
         fi
 
   proto:gen:
+    deps: [web:install]
     dir: proto
     cmds:
-      - |
-        if [ -z "$(find . -name '*.proto')" ]; then
-          echo "No .proto files yet; nothing to generate."
-        else
-          buf generate
-        fi
+      - buf generate
+
+  # --- REST contract ----------------------------------------------------------
+
+  api:lint:
+    deps: [web:install]
+    dir: api
+    cmds:
+      - ../web/tools/codegen/node_modules/.bin/redocly lint openapi.yaml --config redocly.yaml
+
+  api:gen:
+    deps: [web:install]
+    cmds:
+      - go -C server tool oapi-codegen -config ../api/oapi-codegen.yaml ../api/openapi.yaml
+      - >-
+        web/tools/codegen/node_modules/.bin/openapi-typescript api/openapi.yaml
+        -o web/packages/api-client/src/schema.d.ts --silent
