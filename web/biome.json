@@ -7,7 +7,7 @@
     "root": ".."
   },
   "files": {
-    "includes": ["**", "!**/dist", "!**/gen"]
+    "includes": ["**", "!**/dist", "!**/gen", "!packages/api-client/src/schema.d.ts"]
   },
   "formatter": {
     "indentStyle": "space",

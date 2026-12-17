@@ -1,0 +1,5 @@
+extends:
+  - recommended
+rules:
+  # The license is not chosen yet (LICENSE is a TODO).
+  info-license: off

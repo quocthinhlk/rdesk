@@ -1,0 +1,11 @@
+# Run from server/ by `task gen`.
+package: api
+output: gen/api/api.gen.go
+generate:
+  models: true
+  chi-server: true
+  strict-server: true
+  embedded-spec: true
+output-options:
+  # WebSocket upgrades are handled by hand.
+  exclude-tags: [websocket]
