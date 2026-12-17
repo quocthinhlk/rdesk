@@ -1,0 +1,38 @@
+# Secrets and local settings
+.env
+.env.*
+!.env.example
+*.local.xcconfig
+spikes/p02-media/mac/Config.xcconfig
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Go
+/server/bin/
+*.test
+*.out
+coverage.*
+
+# Node
+node_modules/
+dist/
+*.tsbuildinfo
+.vite/
+playwright-report/
+test-results/
+
+# Xcode and Swift
+build/
+DerivedData/
+xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+.build/
+.swiftpm/
+/macos/*.xcodeproj/
+
+# Task
+.task/
