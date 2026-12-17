@@ -10,7 +10,7 @@ Tên của các prompt chưa nhận để trống, sẽ điền khi có.
 | P02 | Spike capture và stream | Chờ đo | 2026-12-18 | |
 | P03 | Khung monorepo và CI | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
 | P04 | Contract (OpenAPI, Protobuf) | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
-| P05 | | Chưa làm | | |
+| P05 | Nền tảng server (platform, schema, CLI, Docker) | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
 | P06 | | Chưa làm | | |
 | P07 | | Chưa làm | | |
 | P08 | | Chưa làm | | |

@@ -21,9 +21,17 @@
 - Clipboard lớn hơn 60 KiB: chia nhiều message hoặc đi qua kênh `file` (P04).
 - Danh sách thư mục agent cho phép đọc, ghi khi truyền file (P04).
 - Định nghĩa các `ActionRequest.action` cụ thể trong PROTOCOL.md trước khi dùng (P04).
+- Trường `type` của problem đang là URN `urn:rdesk:problem:<code>`. Ví dụ trong openapi.yaml vẫn ghi
+  `https://rdesk.dev/...`; nên sửa ví dụ cho khớp ở lần đổi contract tới (P05).
+- Hằng số sinh ra cho `Health.status` tên là `api.Ok`/`api.Unavailable` (quá chung chung). Có thể thêm
+  `x-enum-varnames` trong openapi để đổi tên (P05).
 
 ## Công cụ
 
 - Cân nhắc nâng Node từ 24 lên 26 (LTS hiện hành) khi máy dev nâng (P03).
 - Kiểm tra ranh giới module Go tự động, ví dụ bằng linter `depguard` (P03).
 - Bỏ package `web/tools/codegen` (TypeScript 5) khi openapi-typescript hỗ trợ TypeScript 7 (P04).
+- Thêm lệnh `server healthcheck` để compose và Docker kiểm tra sức khỏe container (image distroless
+  không có curl) (P05).
+- Image server đang 28,6 MB, sát ngưỡng 30 MB. Cần theo dõi khi thêm module; nếu vượt thì thêm cờ
+  build hoặc bỏ bớt tzdata (P05).
