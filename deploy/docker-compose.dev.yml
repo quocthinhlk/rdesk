@@ -1,6 +1,15 @@
 # Development services. Start with `task up`; settings come from the root .env.
 name: rdesk-dev
 
+x-server-env: &server-env
+  RDESK_ENV: dev
+  RDESK_LOG_LEVEL: ${RDESK_LOG_LEVEL:-debug}
+  RDESK_PUBLIC_URL: ${RDESK_PUBLIC_URL:-http://localhost:8080}
+  RDESK_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+  RDESK_DATA_KEY: ${RDESK_DATA_KEY:?set in .env (openssl rand -base64 32)}
+  # Inside the container; the port is published on the host loopback only.
+  RDESK_METRICS_ADDR: 0.0.0.0:9090
+
 services:
   postgres:
     image: postgres:19-alpine
@@ -20,6 +29,34 @@ services:
       timeout: 3s
       retries: 30
       start_period: 5s
+
+  # Applies migrations once, then exits; the server starts after it succeeds.
+  migrate:
+    image: rdesk-server:dev
+    build:
+      context: ../server
+      args:
+        VERSION: dev
+    command: ["migrate", "up"]
+    environment: *server-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  server:
+    image: rdesk-server:dev
+    command: ["serve", "--role=all"]
+    restart: unless-stopped
+    # Longer than the server's 15-second graceful shutdown.
+    stop_grace_period: 20s
+    environment: *server-env
+    ports:
+      - "127.0.0.1:${RDESK_HTTP_PORT:-8080}:8080"
+      - "127.0.0.1:${RDESK_METRICS_PORT:-9090}:9090"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   pgdata:

@@ -1,0 +1,8 @@
+# Only what `go build ./cmd/server` needs.
+tools/
+test/
+testdata/
+**/*_test.go
+**/README.md
+.golangci.yml
+Dockerfile
