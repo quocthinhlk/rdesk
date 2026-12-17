@@ -1,0 +1,40 @@
+# One block per module; each module owns its queries and generated store package.
+version: "2"
+overrides:
+  go:
+    rename:
+      ip: IP
+    overrides:
+      - db_type: uuid
+        go_type: github.com/google/uuid.UUID
+      - db_type: uuid
+        nullable: true
+        go_type: github.com/google/uuid.NullUUID
+      - db_type: timestamptz
+        go_type: time.Time
+      - db_type: timestamptz
+        nullable: true
+        go_type:
+          type: "*time.Time"
+      - db_type: inet
+        go_type: net/netip.Addr
+      - db_type: inet
+        nullable: true
+        go_type:
+          type: "*netip.Addr"
+      - db_type: citext
+        go_type: string
+      - db_type: jsonb
+        go_type: encoding/json.RawMessage
+sql:
+  - engine: postgresql
+    schema: db/migrations
+    queries: db/queries/audit.sql
+    gen:
+      go:
+        package: store
+        out: internal/audit/store
+        sql_package: pgx/v5
+        emit_interface: true
+        emit_empty_slices: true
+        emit_pointers_for_null_types: true
