@@ -2,6 +2,7 @@
 package main
 
 import (
+	"bufio"
 	"context"
 	"fmt"
 	"io"
@@ -23,6 +24,8 @@ type env struct {
 	stdout io.Writer
 	stderr io.Writer
 	lookup func(string) (string, bool)
+	// lines buffers stdin for line-by-line answers.
+	lines *bufio.Reader
 }
 
 func (e *env) loadConfig() (*config.Config, error) {
@@ -56,14 +59,6 @@ func newVersionCmd(e *env) *cobra.Command {
 			_, err := fmt.Fprintf(e.stdout, "rdesk server %s\n", version)
 			return err //nolint:wrapcheck // write error to stdout, nothing to add
 		},
-	}
-}
-
-// newAdminCmd groups the administration commands that later prompts add.
-func newAdminCmd(_ *env) *cobra.Command {
-	return &cobra.Command{
-		Use:   "admin",
-		Short: "Administration commands",
 	}
 }
 
