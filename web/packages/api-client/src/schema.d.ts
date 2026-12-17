@@ -36,7 +36,8 @@ export interface paths {
         put?: never;
         /**
          * Check the TOTP code (second factor)
-         * @description Requires the session set by `login`. On success the session becomes a full session.
+         * @description Requires the session set by `login`. Accepts a TOTP code or a recovery code. On success the
+         *     server replaces the session with a new token that is fully signed in.
          */
         post: operations["verifyTotp"];
         delete?: never;
@@ -335,8 +336,13 @@ export interface components {
             mfa_required: true;
         };
         TotpRequest: {
-            code: components["schemas"]["TotpCode"];
+            code: components["schemas"]["SecondFactorCode"];
         };
+        /**
+         * @description A 6-digit TOTP code, or one of the 10 single-use recovery codes printed at bootstrap
+         *     (16 base32 characters, dashes optional, case ignored).
+         */
+        SecondFactorCode: string;
         TotpCode: string;
         Me: {
             user: {

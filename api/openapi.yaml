@@ -73,7 +73,9 @@ paths:
       tags: [auth]
       operationId: verifyTotp
       summary: Check the TOTP code (second factor)
-      description: Requires the session set by `login`. On success the session becomes a full session.
+      description: |
+        Requires the session set by `login`. Accepts a TOTP code or a recovery code. On success the
+        server replaces the session with a new token that is fully signed in.
       parameters:
         - $ref: "#/components/parameters/XRDeskRequest"
       requestBody:
@@ -563,7 +565,14 @@ components:
       required: [code]
       properties:
         code:
-          $ref: "#/components/schemas/TotpCode"
+          $ref: "#/components/schemas/SecondFactorCode"
+
+    SecondFactorCode:
+      description: |
+        A 6-digit TOTP code, or one of the 10 single-use recovery codes printed at bootstrap
+        (16 base32 characters, dashes optional, case ignored).
+      type: string
+      pattern: "^([0-9]{6}|[A-Za-z2-7]{4}(-?[A-Za-z2-7]{4}){3})$"
 
     TotpCode:
       type: string
