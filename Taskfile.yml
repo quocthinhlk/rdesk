@@ -1,0 +1,191 @@
+# https://taskfile.dev
+version: "3"
+
+vars:
+  MAC_PROJECT: macos/RDesk.xcodeproj
+  # CI builds without signing: task mac:build CODE_SIGNING_ALLOWED=NO
+  CODE_SIGNING_ALLOWED: '{{.CODE_SIGNING_ALLOWED | default "YES"}}'
+  COMPOSE: docker compose --env-file .env -f deploy/docker-compose.dev.yml
+  # Folders that hold generated code; task check fails when they differ from git.
+  GEN_PATHS: server/gen web/packages/proto/src web/packages/api-client/src macos/Packages/RDProto
+
+tasks:
+  default:
+    cmds:
+      - task --list
+
+  # --- whole repo -------------------------------------------------------------
+
+  gen:
+    desc: Generate code from contracts (proto, OpenAPI, SQL)
+    cmds:
+      - task: proto:gen
+
+  gen:check:
+    desc: Fail if generated code differs from what is committed
+    cmds:
+      - |
+        changes=$(git status --porcelain -- {{.GEN_PATHS}})
+        if [ -n "$changes" ]; then
+          echo "Generated code is out of date. Run 'task gen' and commit:"
+          echo "$changes"
+          exit 1
+        fi
+
+  lint:
+    desc: Lint every component
+    cmds:
+      - task: server:lint
+      - task: web:lint
+      - task: mac:lint
+      - task: proto:lint
+
+  test:
+    desc: Run unit tests of every component
+    cmds:
+      - task: server:test
+      - task: web:test
+      - task: mac:test
+
+  check:
+    desc: gen + generated-code diff + lint + test
+    cmds:
+      - task: gen
+      - task: gen:check
+      - task: lint
+      - task: test
+
+  security:
+    desc: Scan the git history for secrets
+    cmds:
+      - gitleaks git --redact --no-banner .
+
+  e2e:
+    desc: End-to-end tests (not written yet)
+    cmds:
+      - echo "No end-to-end tests yet."
+
+  # --- development services ---------------------------------------------------
+
+  up:
+    desc: Start PostgreSQL and wait until it is healthy
+    preconditions:
+      - sh: test -f .env
+        msg: "Missing .env. Run: cp .env.example .env, then fill in POSTGRES_PASSWORD."
+    cmds:
+      - "{{.COMPOSE}} up -d --wait"
+
+  down:
+    desc: Stop development services (data is kept)
+    cmds:
+      - "{{.COMPOSE}} down"
+
+  logs:
+    desc: Follow logs of development services
+    cmds:
+      - "{{.COMPOSE}} logs -f"
+
+  dev:server:
+    desc: Run the server
+    dir: server
+    cmds:
+      - go run ./cmd/server
+
+  dev:web:
+    desc: Run the viewer with Vite
+    deps: [web:install]
+    dir: web
+    cmds:
+      - pnpm --filter @rdesk/viewer dev
+
+  # --- server -----------------------------------------------------------------
+
+  server:lint:
+    dir: server
+    cmds:
+      - golangci-lint run ./...
+
+  server:test:
+    dir: server
+    cmds:
+      - go test -race ./...
+
+  # --- web --------------------------------------------------------------------
+
+  web:install:
+    dir: web
+    sources: [package.json, pnpm-lock.yaml, "*/*/package.json"]
+    cmds:
+      - pnpm install --frozen-lockfile
+
+  web:lint:
+    deps: [web:install]
+    dir: web
+    cmds:
+      - pnpm lint
+      - pnpm typecheck
+
+  web:test:
+    deps: [web:install]
+    dir: web
+    cmds:
+      - pnpm test
+
+  # --- macOS ------------------------------------------------------------------
+
+  mac:gen:
+    desc: Generate the Xcode project with XcodeGen
+    dir: macos
+    sources: [project.yml]
+    generates: [RDesk.xcodeproj/project.pbxproj]
+    cmds:
+      - xcodegen generate --quiet
+
+  mac:build:
+    desc: Build RDesk.app and RDeskSessionHelper (Debug)
+    deps: [mac:gen]
+    cmds:
+      - >-
+        xcodebuild -project {{.MAC_PROJECT}} -scheme RDesk -configuration Debug
+        -derivedDataPath macos/build -destination 'generic/platform=macOS'
+        CODE_SIGNING_ALLOWED={{.CODE_SIGNING_ALLOWED}} build -quiet
+
+  mac:run:
+    desc: Build and open RDesk; its icon appears in the menu bar
+    deps: [mac:build]
+    cmds:
+      - open macos/build/Build/Products/Debug/RDesk.app
+
+  mac:test:
+    desc: Run Swift package tests
+    cmds:
+      - swift test --package-path macos/Packages/AgentCore
+
+  mac:lint:
+    dir: macos
+    cmds:
+      # Package sources only: .build/ inside each package holds third-party code.
+      - xcrun swift-format lint --strict --recursive Apps Packages/*/Sources Packages/*/Tests Packages/*/Package.swift
+
+  # --- contracts --------------------------------------------------------------
+
+  proto:lint:
+    dir: proto
+    cmds:
+      - buf config ls-lint-rules > /dev/null
+      - |
+        if [ -z "$(find . -name '*.proto')" ]; then
+          echo "No .proto files yet; buf lint skipped."
+        else
+          buf lint
+        fi
+
+  proto:gen:
+    dir: proto
+    cmds:
+      - |
+        if [ -z "$(find . -name '*.proto')" ]; then
+          echo "No .proto files yet; nothing to generate."
+        else
+          buf generate
+        fi

@@ -1,0 +1,37 @@
+version: "2"
+
+run:
+  timeout: 5m
+
+linters:
+  default: standard
+  enable:
+    - bodyclose
+    - contextcheck
+    - errorlint
+    - gosec
+    - misspell
+    - noctx
+    - revive
+    - sqlclosecheck
+    - unconvert
+    - wrapcheck
+  settings:
+    wrapcheck:
+      # Errors from our own module are already wrapped where they start.
+      ignore-package-globs:
+        - github.com/quocthinhlk/rdesk/server/*
+  exclusions:
+    presets:
+      - std-error-handling
+    paths:
+      - gen/
+
+formatters:
+  enable:
+    - gofmt
+    - goimports
+  settings:
+    goimports:
+      local-prefixes:
+        - github.com/quocthinhlk/rdesk/server
