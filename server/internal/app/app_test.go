@@ -12,11 +12,25 @@ import (
 	"testing"
 
 	"github.com/quocthinhlk/rdesk/server/internal/app"
+	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
+	"github.com/quocthinhlk/rdesk/server/internal/platform/apperr"
+	"github.com/quocthinhlk/rdesk/server/internal/platform/authz"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/config"
+	"github.com/quocthinhlk/rdesk/server/internal/platform/ids"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/metrics"
 )
 
 type fakeDB struct{ err error }
+
+// fakeAuth accepts the cookie value "rds_ok" as a signed-in session.
+type fakeAuth struct{}
+
+func (fakeAuth) Authenticate(_ context.Context, token string) (authz.Principal, error) {
+	if token != "rds_ok" {
+		return authz.Principal{}, apperr.ErrUnauthenticated
+	}
+	return authz.Principal{UserID: ids.New(), OrgID: ids.New(), SessionID: ids.New(), MFAPassed: true}, nil
+}
 
 func (f *fakeDB) Ping(context.Context) error { return f.err }
 
@@ -35,6 +49,7 @@ func newServer(t *testing.T, role app.Role, db *fakeDB) *httptest.Server {
 	srv := httptest.NewServer(app.NewHandler(app.Options{
 		Config: cfg, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Metrics: metrics.New(), DB: db, Role: role,
+		Identity: identityhandler.New(nil), Auth: fakeAuth{},
 	}))
 	t.Cleanup(srv.Close)
 	return srv
@@ -42,10 +57,18 @@ func newServer(t *testing.T, role app.Role, db *fakeDB) *httptest.Server {
 
 func do(t *testing.T, srv *httptest.Server, method, path string) (int, map[string]any) {
 	t.Helper()
+	return doWith(t, srv, method, path, "")
+}
+
+func doWith(t *testing.T, srv *httptest.Server, method, path, cookie string) (int, map[string]any) {
+	t.Helper()
 	req, _ := http.NewRequest(method, srv.URL+path, strings.NewReader("{}"))
 	req.Header.Set("Content-Type", "application/json")
 	if method != http.MethodGet {
 		req.Header.Set("X-RDesk-Request", "1")
+	}
+	if cookie != "" {
+		req.AddCookie(&http.Cookie{Name: identityhandler.CookieName, Value: cookie}) //nolint:gosec // request cookie; attributes apply to Set-Cookie only
 	}
 	res, err := http.DefaultClient.Do(req)
 	if err != nil {
@@ -77,8 +100,7 @@ func TestHealthAndReadiness(t *testing.T) {
 
 // Every operation without a module handler answers 501 problem+json.
 var operations = []struct{ method, path string }{
-	{"POST", "/v1/auth/login"}, {"POST", "/v1/auth/totp"}, {"POST", "/v1/auth/logout"},
-	{"GET", "/v1/me"}, {"GET", "/v1/devices"},
+	{"GET", "/v1/devices"},
 	{"GET", "/v1/devices/0194d1a0-0000-7000-8000-000000000001"},
 	{"PATCH", "/v1/devices/0194d1a0-0000-7000-8000-000000000001"},
 	{"POST", "/v1/devices/0194d1a0-0000-7000-8000-000000000001/sessions"},
@@ -92,7 +114,7 @@ var operations = []struct{ method, path string }{
 func TestUnimplementedOperationsAnswer501(t *testing.T) {
 	srv := newServer(t, app.RoleAll, &fakeDB{})
 	for _, op := range operations {
-		code, body := do(t, srv, op.method, op.path)
+		code, body := doWith(t, srv, op.method, op.path, "rds_ok")
 		if code != 501 || body["code"] != "not_implemented" {
 			t.Errorf("%s %s: %d %v", op.method, op.path, code, body)
 		}
@@ -106,8 +128,24 @@ func TestMissingCSRFHeaderIsRejected(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer res.Body.Close()
-	if res.StatusCode != 400 {
-		t.Fatalf("status %d", res.StatusCode)
+	var body map[string]any
+	_ = json.NewDecoder(res.Body).Decode(&body)
+	if res.StatusCode != 403 || body["code"] != "origin_rejected" {
+		t.Fatalf("status %d %v", res.StatusCode, body)
+	}
+}
+
+func TestProtectedOperationsNeedASession(t *testing.T) {
+	srv := newServer(t, app.RoleAll, &fakeDB{})
+	protected := []struct{ method, path string }{
+		{"GET", "/v1/me"}, {"POST", "/v1/auth/logout"}, {"POST", "/v1/auth/totp"}, {"GET", "/v1/devices"},
+		{"DELETE", "/v1/sessions/0194d1a0-0000-7000-8000-000000000001"},
+	}
+	for _, op := range protected {
+		code, body := doWith(t, srv, op.method, op.path, "rds_forged")
+		if code != 401 || body["code"] != "unauthenticated" {
+			t.Errorf("%s %s: %d %v", op.method, op.path, code, body)
+		}
 	}
 }
 
@@ -116,11 +154,11 @@ func TestRoles(t *testing.T) {
 	if code, _ := do(t, api, "GET", "/v1/agent/ws"); code != 404 {
 		t.Errorf("api role serves WS: %d", code)
 	}
-	if code, _ := do(t, api, "GET", "/v1/me"); code != 501 {
+	if code, _ := doWith(t, api, "GET", "/v1/devices", "rds_ok"); code != 501 {
 		t.Errorf("api role misses REST: %d", code)
 	}
 	gw := newServer(t, app.RoleGateway, &fakeDB{})
-	if code, _ := do(t, gw, "GET", "/v1/me"); code != 404 {
+	if code, _ := doWith(t, gw, "GET", "/v1/devices", "rds_ok"); code != 404 {
 		t.Errorf("gateway role serves REST: %d", code)
 	}
 	if code, _ := do(t, gw, "GET", "/healthz"); code != 200 {

@@ -12,6 +12,9 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/quocthinhlk/rdesk/server/internal/app"
+	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
+	identitysvc "github.com/quocthinhlk/rdesk/server/internal/identity/service"
+	"github.com/quocthinhlk/rdesk/server/internal/platform/clock"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/db"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/log"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/metrics"
@@ -56,6 +59,11 @@ func serve(ctx context.Context, e *env, role app.Role) error {
 	}
 	defer pool.Close()
 
+	svcs, err := app.NewServices(pool, clock.Real{}, cfg.DataKeyBytes, identitysvc.DefaultConfig(cfg))
+	if err != nil {
+		return err
+	}
+
 	reg := metrics.New()
 	// connCtx outlives the request timeout; it ends at shutdown so long-lived handlers
 	// (WebSocket) can close cleanly.
@@ -63,8 +71,11 @@ func serve(ctx context.Context, e *env, role app.Role) error {
 	defer cancelConns()
 
 	public := &http.Server{
-		Addr:              cfg.HTTPAddr,
-		Handler:           app.NewHandler(app.Options{Config: cfg, Logger: logger, Metrics: reg, DB: pool, Role: role}),
+		Addr: cfg.HTTPAddr,
+		Handler: app.NewHandler(app.Options{
+			Config: cfg, Logger: logger, Metrics: reg, DB: pool, Role: role,
+			Identity: identityhandler.New(svcs.Identity), Auth: svcs.Identity,
+		}),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    32 << 10,

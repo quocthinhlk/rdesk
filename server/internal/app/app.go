@@ -10,6 +10,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	api "github.com/quocthinhlk/rdesk/server/gen/api"
+	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/config"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/httpx"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/metrics"
@@ -45,12 +46,16 @@ type Options struct {
 	Metrics *metrics.Registry
 	DB      Pinger
 	Role    Role
+	// Identity serves the auth operations; Auth resolves session cookies (the identity service).
+	Identity *identityhandler.Handler
+	Auth     identityhandler.Authenticator
 }
 
 // handlers is the strict server. Module handlers are embedded at depth 1; the fallback's methods
 // sit at depth 2, so a module method always wins and every other operation answers 501.
 type handlers struct {
 	*healthHandler
+	*identityhandler.Handler
 	fallback
 }
 
@@ -67,7 +72,8 @@ func NewHandler(o Options) http.Handler {
 		HSTS:           !o.Config.IsDev(),
 	})
 
-	strict := api.NewStrictHandlerWithOptions(handlers{healthHandler: &healthHandler{db: o.DB}}, nil,
+	h := handlers{healthHandler: &healthHandler{db: o.DB}, Handler: o.Identity}
+	strict := api.NewStrictHandlerWithOptions(h, []api.StrictMiddlewareFunc{identityhandler.RequireSession(o.Auth)},
 		api.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  httpx.WriteRequestError,
 			ResponseErrorHandlerFunc: httpx.WriteError,
@@ -80,7 +86,11 @@ func NewHandler(o Options) http.Handler {
 
 	if o.Role == RoleAll || o.Role == RoleAPI {
 		r.Group(func(r chi.Router) {
-			r.Use(httpx.Timeout(o.Config.RequestTimeout), httpx.MaxBodyBytes(maxBodyBytes))
+			r.Use(
+				httpx.RequireSameOrigin(o.Config.PublicOrigin),
+				httpx.Timeout(o.Config.RequestTimeout),
+				httpx.MaxBodyBytes(maxBodyBytes),
+			)
 			api.HandlerWithOptions(strict, api.ChiServerOptions{
 				BaseRouter:       r,
 				ErrorHandlerFunc: httpx.WriteRequestError,
