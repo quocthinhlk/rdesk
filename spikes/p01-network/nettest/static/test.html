@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDesk P01: kiểm tra mạng</title>
+  <link rel="stylesheet" href="/static/test.css">
+</head>
+<body>
+  <main>
+    <h1>RDesk P01: kiểm tra mạng</h1>
+    <form id="form">
+      <label>Nơi chạy
+        <select id="location">
+          <option>CÔNG TY Chrome</option>
+          <option>CÔNG TY Edge</option>
+          <option>MAC ở nhà</option>
+          <option>Khác</option>
+        </select>
+      </label>
+      <label>SPIKE_KEY <input id="key" type="password" autocomplete="off" required></label>
+      <button id="run">Chạy kiểm tra</button>
+      <button id="copy" type="button" disabled>Copy kết quả JSON</button>
+    </form>
+    <p id="status" role="status"></p>
+    <table>
+      <thead>
+        <tr><th>Cấu hình</th><th>Kết luận</th><th>Candidate</th><th>Candidate cần có sau</th><th>Gom xong sau</th><th>Lỗi ICE</th></tr>
+      </thead>
+      <tbody id="results"></tbody>
+    </table>
+    <h2>RTT qua WSS</h2>
+    <p id="rtt">Chưa đo</p>
+    <h2>JSON</h2>
+    <p>Kết quả không chứa địa chỉ IP, key hay credential.</p>
+    <textarea id="json" rows="14" readonly aria-label="Kết quả JSON"></textarea>
+  </main>
+  <script src="/static/test.js"></script>
+</body>
+</html>

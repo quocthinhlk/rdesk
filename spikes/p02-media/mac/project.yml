@@ -1,0 +1,35 @@
+name: MediaProbe
+options:
+  bundleIdPrefix: dev.rdesk.spike
+  deploymentTarget:
+    macOS: "14.0"
+packages:
+  WebRTC:
+    url: https://github.com/stasel/WebRTC.git
+    exactVersion: 159.0.0
+configFiles:
+  Debug: Config.xcconfig
+  Release: Config.xcconfig
+targets:
+  MediaProbe:
+    type: application
+    platform: macOS
+    sources: [Sources]
+    dependencies:
+      - package: WebRTC
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: RDesk MediaProbe
+        NSAppTransportSecurity:
+          # Plain ws:// is only accepted for localhost tests.
+          NSAllowsLocalNetworking: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.rdesk.spike.mediaprobe
+        SWIFT_VERSION: "6.0"
+        SWIFT_STRICT_CONCURRENCY: complete
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: Apple Development
+        ENABLE_HARDENED_RUNTIME: YES
+        ENABLE_APP_SANDBOX: NO

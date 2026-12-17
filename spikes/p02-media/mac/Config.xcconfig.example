@@ -1,0 +1,3 @@
+// Copy to Config.xcconfig. A fixed team gives a stable code signature, so macOS
+// keeps the Screen Recording permission across rebuilds.
+DEVELOPMENT_TEAM = XXXXXXXXXX

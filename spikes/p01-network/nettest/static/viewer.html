@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>RDesk P02: xem màn hình</title>
+  <link rel="stylesheet" href="/static/test.css">
+  <link rel="stylesheet" href="/static/viewer.css">
+</head>
+<body>
+  <main>
+    <h1>RDesk P02: xem màn hình</h1>
+    <form id="form">
+      <label>Nơi chạy
+        <select id="location">
+          <option>CÔNG TY Chrome</option>
+          <option>CÔNG TY Edge</option>
+          <option>Khác</option>
+        </select>
+      </label>
+      <label>Đường truyền
+        <select id="route">
+          <option value="auto">Tự chọn (P2P nếu được)</option>
+          <option value="udp">Ép TURN UDP 3478</option>
+          <option value="tcp">Ép TURN TCP 3478</option>
+          <option value="tls">Ép TURNS TLS 5349</option>
+          <option value="tls443">Ép TURNS TLS 443</option>
+        </select>
+      </label>
+      <label>Phòng <input id="room" value="p02" pattern="[a-z0-9\-]{1,32}" required></label>
+      <label>SPIKE_KEY <input id="key" type="password" autocomplete="off" required></label>
+      <button id="connect">Kết nối</button>
+    </form>
+    <p id="status" role="status"></p>
+    <video id="video" autoplay muted playsinline></video>
+    <form id="controls">
+      <label>Cấu hình <select id="preset"></select></label>
+      <button id="apply" type="button" disabled>Áp dụng</button>
+      <button id="latency" type="button" disabled>Đo click-to-photon (30 lần)</button>
+      <button id="bench" type="button" disabled>Đo tự động các cấu hình</button>
+      <button id="copy" type="button">Copy báo cáo JSON</button>
+    </form>
+    <table><tbody id="stats"></tbody></table>
+    <h2>Kết quả đo</h2>
+    <table>
+      <thead><tr>
+        <th>Cấu hình</th><th>Đường truyền</th><th>Click-to-photon min / p50 / p95</th>
+        <th>fps</th><th>Mbps</th><th>RTT</th><th>CPU app</th><th>RAM app</th>
+      </tr></thead>
+      <tbody id="runs"></tbody>
+    </table>
+    <h2>JSON</h2>
+    <p>Báo cáo không chứa địa chỉ IP, key hay hình ảnh màn hình.</p>
+    <textarea id="json" rows="10" readonly aria-label="Báo cáo JSON"></textarea>
+  </main>
+  <script src="/static/viewer.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+name: rdesk-p01
+
+services:
+  caddy:
+    image: caddy:2.11.9
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?set in .env}
+      TURN_DOMAIN: ${TURN_DOMAIN:?set in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set in .env}
+    volumes:
+      - ./caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+    depends_on:
+      - nettest
+
+  coturn:
+    image: coturn/coturn:4.19.2
+    restart: unless-stopped
+    network_mode: host
+    # Caddy stores private keys as root with mode 0600.
+    user: "0:0"
+    entrypoint: ["/etc/coturn/entrypoint.sh"]
+    environment:
+      TURN_DOMAIN: ${TURN_DOMAIN}
+      TURN_SECRET: ${TURN_SECRET:?set in .env}
+      VPS_IP: ${VPS_IP:?set in .env}
+      VPS_PRIVATE_IP: ${VPS_PRIVATE_IP:-}
+      CERT_CA_DIR: ${CERT_CA_DIR:-acme-v02.api.letsencrypt.org-directory}
+    volumes:
+      - ./coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./coturn/entrypoint.sh:/etc/coturn/entrypoint.sh:ro
+      # Certificate: /caddy-data/caddy/certificates/<CERT_CA_DIR>/<TURN_DOMAIN>/<TURN_DOMAIN>.{crt,key}
+      - caddy-data:/caddy-data:ro
+    tmpfs:
+      - /run/coturn
+
+  nettest:
+    build: ./nettest
+    restart: unless-stopped
+    expose:
+      - "8080"
+    environment:
+      TURN_DOMAIN: ${TURN_DOMAIN}
+      TURN_SECRET: ${TURN_SECRET}
+      SPIKE_KEY: ${SPIKE_KEY:?set in .env}
+      TURN_TLS_443_ENABLED: ${TURN_TLS_443_ENABLED:-false}
+
+volumes:
+  caddy-data:

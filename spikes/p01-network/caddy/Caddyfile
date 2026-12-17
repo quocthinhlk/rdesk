@@ -1,0 +1,16 @@
+{
+	email {$ACME_EMAIL}
+	# Pin one CA: a fallback to another CA would change the certificate path
+	# that coturn reads.
+	acme_ca https://acme-v02.api.letsencrypt.org/directory
+}
+
+{$DOMAIN} {
+	redir / /test
+	reverse_proxy nettest:8080
+}
+
+# Exists only so that Caddy obtains the certificate coturn uses.
+{$TURN_DOMAIN} {
+	respond "turn" 200
+}

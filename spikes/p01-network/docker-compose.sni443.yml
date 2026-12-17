@@ -1,0 +1,24 @@
+# Optional, config (e): TURNS on port 443 with a single IP, routed by SNI.
+#   docker compose -f docker-compose.yml -f docker-compose.sni443.yml up -d
+# Also set TURN_TLS_443_ENABLED=true in .env.
+services:
+  caddy:
+    ports: !override
+      - "80:80"
+      - "127.0.0.1:9443:443"
+
+  sni-router:
+    image: nginx:stable-alpine
+    restart: unless-stopped
+    # Host network: coturn listens on the host, not on a compose network.
+    network_mode: host
+    environment:
+      TURN_DOMAIN: ${TURN_DOMAIN}
+    volumes:
+      - ./nginx/nginx.conf.template:/nginx.conf.template:ro
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - "envsubst '$$TURN_DOMAIN' </nginx.conf.template >/etc/nginx/nginx.conf && exec nginx -g 'daemon off;'"
+    depends_on:
+      - caddy
+      - coturn
