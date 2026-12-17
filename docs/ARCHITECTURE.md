@@ -123,6 +123,6 @@ Khi thiết bị đang có phiên, người dùng phải nhập lại TOTP để
 
 ## 5. Tài liệu liên quan
 
-- Giao thức chi tiết: `docs/PROTOCOL.md` (bắt đầu từ P04)
+- Giao thức chi tiết: [PROTOCOL.md](PROTOCOL.md)
 - Kết quả spike: [poc/](poc/)
 - Vận hành: [ops/](ops/), bảo mật: [security/](security/), kiểm thử: [testing/](testing/)
