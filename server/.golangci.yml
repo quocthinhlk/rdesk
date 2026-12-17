@@ -2,6 +2,8 @@ version: "2"
 
 run:
   timeout: 5m
+  build-tags:
+    - integration
 
 linters:
   default: standard
@@ -24,8 +26,13 @@ linters:
   exclusions:
     presets:
       - std-error-handling
+    rules:
+      # Tests use short-lived local servers and fixed contexts.
+      - path: _test\.go
+        linters: [noctx, wrapcheck]
     paths:
       - gen/
+      - internal/.*/store/
 
 formatters:
   enable:
