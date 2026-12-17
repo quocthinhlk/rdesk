@@ -1,0 +1,122 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      server: ${{ steps.filter.outputs.server }}
+      web: ${{ steps.filter.outputs.web }}
+      macos: ${{ steps.filter.outputs.macos }}
+      contracts: ${{ steps.filter.outputs.contracts }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dorny/paths-filter@v4
+        id: filter
+        with:
+          filters: |
+            shared: &shared
+              - Taskfile.yml
+              - .github/workflows/ci.yml
+            contracts: &contracts
+              - *shared
+              - proto/**
+              - api/**
+            server:
+              - *contracts
+              - server/**
+            web:
+              - *contracts
+              - web/**
+            macos:
+              - *contracts
+              - macos/**
+
+  # Pushes to main always run every job; the filter only narrows pull requests.
+
+  server:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: go-task/setup-task@v2
+      - uses: golangci/golangci-lint-action@v9
+        with:
+          version: v2.16.0
+          install-only: true
+      - run: task server:lint
+      - run: task server:test
+
+  web:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - uses: go-task/setup-task@v2
+      - run: task web:install
+      - run: task web:lint
+      - run: task web:test
+
+  macos:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.macos == 'true'
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+      - uses: go-task/setup-task@v2
+      - run: brew install xcodegen
+      - run: xcodebuild -version
+      - run: task mac:lint
+      - run: task mac:build CODE_SIGNING_ALLOWED=NO
+      - run: task mac:test
+
+  contracts:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.contracts == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: bufbuild/buf-action@v1
+        with:
+          setup_only: true
+      - uses: go-task/setup-task@v2
+      - run: task proto:lint
+      # Generation and the generated-code diff check join here in P04.
+
+  security:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v3
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
