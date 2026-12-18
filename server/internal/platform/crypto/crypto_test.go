@@ -57,3 +57,25 @@ func TestSealer(t *testing.T) {
 		t.Fatal("accepted a 16-byte key")
 	}
 }
+
+func TestNewBase62Token(t *testing.T) {
+	seen := map[string]bool{}
+	for range 200 {
+		tok, hash := crypto.NewBase62Token("rdt_")
+		if len(tok) != len("rdt_")+43 || !strings.HasPrefix(tok, "rdt_") {
+			t.Fatalf("token %q has the wrong shape", tok)
+		}
+		for _, r := range tok[4:] {
+			if !strings.ContainsRune("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz", r) {
+				t.Fatalf("token %q has a non-base62 character %q", tok, r)
+			}
+		}
+		if !crypto.Equal(hash, crypto.HashToken(tok)) {
+			t.Fatal("hash does not match the token")
+		}
+		if seen[tok] {
+			t.Fatal("duplicate token")
+		}
+		seen[tok] = true
+	}
+}

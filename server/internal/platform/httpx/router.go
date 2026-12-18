@@ -25,6 +25,7 @@ func NewRouter(o RouterOptions) *chi.Mux {
 	r.Use(
 		RequestID(o.Logger),
 		RealIP(o.TrustedProxies),
+		UserAgent,
 		AccessLog(o.Metrics),
 		Recoverer,
 		SecurityHeaders(o.HSTS),

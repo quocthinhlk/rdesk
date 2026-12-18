@@ -33,6 +33,12 @@
 - Rate limit và khóa tài khoản chuyển sang Redis khi chạy nhiều process (P06).
 - Thêm job dọn các phiên web đã hết hạn hoặc đã thu hồi (P06).
 
+- ~~`device.revoked` không qua được process khác~~ — đã giải quyết ở P08 bằng Postgres `LISTEN/NOTIFY`.
+- Thêm REST và UI quản lý enrollment token, duyệt và thu hồi thiết bị khi làm web (P07).
+- Job dọn enrollment token đã hết hạn hoặc đã dùng hết, và dọn audit `token.rejected` cũ (P07).
+- ~~`Device.presence` và `active_session` trả `unknown`~~ — đã nối với tracker và remote service ở P08. Với `--role=api` tách riêng, REST không thấy presence; cần kho presence dùng chung (Redis hoặc Postgres) khi tách role.
+- Đếm xác thực agent thất bại theo `device_id`/IP và đưa vào metrics khi làm gateway (P07).
+
 ## Công cụ
 
 - Cân nhắc nâng Node từ 24 lên 26 (LTS hiện hành) khi máy dev nâng (P03).
@@ -42,3 +48,11 @@
   không có curl) (P05).
 - Image server đang 29,1 MB (sau P06), sát ngưỡng 30 MB. Cần theo dõi khi thêm module; nếu vượt thì thêm cờ
   build hoặc bỏ bớt tzdata (P05).
+- `ActionAudit` của agent (hành động nhạy cảm trên Mac) hiện bị gateway bỏ qua, chưa ghi audit; làm khi có hành động ở P10+ (P08).
+- Trạng thái phiên đang sống (`liveSession`) và presence nằm trong bộ nhớ một process; khi chạy nhiều gateway cần kho dùng chung và định tuyến theo thiết bị (P08).
+- Chưa có REST liệt kê lịch sử phiên và UI audit (P08).
+- Chưa có đếm xác thực agent thất bại theo `device_id`/IP vào metrics (P08, trùng mục P07 phía trên).
+- fakeagent: kiểm thử qua TURN thật (relay) còn thủ công; `connection_type` hiện chỉ phân biệt UDP và TCP, chưa phân biệt TLS (P09).
+- fakeagent: `ListDir` trả tối đa 500 mục, chưa phân trang; không có kiểm tra dung lượng (`no_space`) trước khi nhận upload (P09).
+- `TestAdminResets` (P06) có lần chạy 10 giây rồi fail khi máy đang tải nặng (1 trong khoảng 30 lần chạy); cần tìm timeout gây ra (P09).
+- Job CI `integration` chưa từng chạy trên GitHub; cần quan sát lần chạy đầu, nhất là `-race` với WebRTC (P09).

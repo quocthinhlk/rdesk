@@ -27,7 +27,7 @@ func newAdminCmd(e *env) *cobra.Command {
 	sessions := &cobra.Command{Use: "sessions", Short: "Manage a user's web sessions"}
 	sessions.AddCommand(newRevokeAllCmd(e))
 	user.AddCommand(newResetPasswordCmd(e), newResetTOTPCmd(e), sessions)
-	admin.AddCommand(newBootstrapCmd(e), user)
+	admin.AddCommand(newBootstrapCmd(e), user, newTokenCmd(e), newDeviceCmd(e))
 	return admin
 }
 
@@ -42,7 +42,7 @@ func withServices(ctx context.Context, e *env, fn func(cfgDev bool, s *app.Servi
 		return err
 	}
 	defer pool.Close()
-	svcs, err := app.NewServices(pool, clock.Real{}, cfg.DataKeyBytes, identitysvc.DefaultConfig(cfg))
+	svcs, err := app.NewServices(pool, clock.Real{}, cfg.DataKeyBytes, app.DefaultServicesConfig(cfg), nil)
 	if err != nil {
 		return err
 	}

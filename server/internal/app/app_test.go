@@ -100,14 +100,6 @@ func TestHealthAndReadiness(t *testing.T) {
 
 // Every operation without a module handler answers 501 problem+json.
 var operations = []struct{ method, path string }{
-	{"GET", "/v1/devices"},
-	{"GET", "/v1/devices/0194d1a0-0000-7000-8000-000000000001"},
-	{"PATCH", "/v1/devices/0194d1a0-0000-7000-8000-000000000001"},
-	{"POST", "/v1/devices/0194d1a0-0000-7000-8000-000000000001/sessions"},
-	{"POST", "/v1/devices/0194d1a0-0000-7000-8000-000000000001/sessions/takeover"},
-	{"GET", "/v1/sessions/0194d1a0-0000-7000-8000-000000000001"},
-	{"DELETE", "/v1/sessions/0194d1a0-0000-7000-8000-000000000001"},
-	{"POST", "/v1/agent/enroll/preview"}, {"POST", "/v1/agent/enroll"},
 	{"GET", "/v1/agent/ws"}, {"GET", "/v1/viewer/ws"},
 }
 
@@ -140,6 +132,7 @@ func TestProtectedOperationsNeedASession(t *testing.T) {
 	protected := []struct{ method, path string }{
 		{"GET", "/v1/me"}, {"POST", "/v1/auth/logout"}, {"POST", "/v1/auth/totp"}, {"GET", "/v1/devices"},
 		{"DELETE", "/v1/sessions/0194d1a0-0000-7000-8000-000000000001"},
+		{"POST", "/v1/devices/0194d1a0-0000-7000-8000-000000000001/sessions"},
 	}
 	for _, op := range protected {
 		code, body := doWith(t, srv, op.method, op.path, "rds_forged")
@@ -154,11 +147,11 @@ func TestRoles(t *testing.T) {
 	if code, _ := do(t, api, "GET", "/v1/agent/ws"); code != 404 {
 		t.Errorf("api role serves WS: %d", code)
 	}
-	if code, _ := doWith(t, api, "GET", "/v1/devices", "rds_ok"); code != 501 {
+	if code, _ := doWith(t, api, "GET", "/v1/me", "rds_forged"); code != 401 {
 		t.Errorf("api role misses REST: %d", code)
 	}
 	gw := newServer(t, app.RoleGateway, &fakeDB{})
-	if code, _ := doWith(t, gw, "GET", "/v1/devices", "rds_ok"); code != 404 {
+	if code, _ := doWith(t, gw, "GET", "/v1/me", "rds_forged"); code != 404 {
 		t.Errorf("gateway role serves REST: %d", code)
 	}
 	if code, _ := do(t, gw, "GET", "/healthz"); code != 200 {

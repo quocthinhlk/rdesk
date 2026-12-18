@@ -1,0 +1,2 @@
+# Binary fixtures must not be touched by line-ending conversion.
+*.h264 binary

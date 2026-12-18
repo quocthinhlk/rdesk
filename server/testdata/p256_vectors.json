@@ -1,0 +1,192 @@
+{
+  "description": "ECDSA P-256 challenge-response of RDesk agents (ADR-0004, docs/PROTOCOL.md 2.2). Verify signature_der_b64 over message_hex with SHA-256 under public_key_spki_b64. message = UTF-8(context) || nonce || UTF-8(device_id).",
+  "algorithm": "ecdsa-p256-sha256, signature in ASN.1 DER",
+  "context": "rdesk-agent-auth-v1",
+  "message": "context || nonce(32 bytes) || device_id (lowercase, hyphenated UUID text)",
+  "signature_vectors": [
+    {
+      "name": "valid-1",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEwYwSLNjfgKuuVDL5A4MchZpQkC32vnZtfTnlZWVWNjQX1KOtAf+HBDTCRjcgv05E6m4xWZGl0yJ/H0bEFxXQMQ==",
+      "nonce_hex": "903ac44ff034603bb2e3ca50e0d389200e5e53eb2f9af1a456536a228fe54a8e",
+      "device_id": "01a28733-a3be-727a-8927-cd5af52e7718",
+      "message_hex": "726465736b2d6167656e742d617574682d7631903ac44ff034603bb2e3ca50e0d389200e5e53eb2f9af1a456536a228fe54a8e30316132383733332d613362652d373237612d383932372d636435616635326537373138",
+      "signature_der_b64": "MEYCIQCF5XONieH9+9f1Wtb9pPfzGA1pB0Z4uX3xkt8bHx0r4QIhAMllDm39GySHhiDk3uvurx4hxX7MwtSk0dK6DUuyGI6x",
+      "valid": true,
+      "note": "A correct answer to a challenge."
+    },
+    {
+      "name": "valid-2",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEFYgKAFlLv8GMZzTFXsYrhXMmDJHlNK8IjfTFiId4GUwFgs+wkKvRwBAJYFb3hnxXSXSoZ0nS+hQI6xg9Q3fraw==",
+      "nonce_hex": "f9490ac4adaae5904e29c0550c1923224bed0670ad01632bed90788b4383ec79",
+      "device_id": "01a28733-a3be-727b-b651-87d7a4dd98f2",
+      "message_hex": "726465736b2d6167656e742d617574682d7631f9490ac4adaae5904e29c0550c1923224bed0670ad01632bed90788b4383ec7930316132383733332d613362652d373237622d623635312d383764376134646439386632",
+      "signature_der_b64": "MEYCIQD8fq35p7a0m4ercw+31GxqyNNKkOdtCnuG34DXJCpzsAIhAJiFyZzrGfKIi7iYffL6zJU90qMtOCenCTiwqJ2V9odW",
+      "valid": true,
+      "note": "A correct answer to a challenge."
+    },
+    {
+      "name": "valid-3",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEznBDaKtQwc5YJJAvfzIxb0Ia6fgy8RrVibwM14dYbgE4nhjTPe9f4n2BQlz2gmXKSsKVNqR1CItZFqcy20+1lw==",
+      "nonce_hex": "d1113df8fccb39addbcbd42b8437c4e94d50766085d30cbb4d5b5e3ff1eeaf3d",
+      "device_id": "01a28733-a3be-7ad2-a65d-994ac9d81aed",
+      "message_hex": "726465736b2d6167656e742d617574682d7631d1113df8fccb39addbcbd42b8437c4e94d50766085d30cbb4d5b5e3ff1eeaf3d30316132383733332d613362652d376164322d613635642d393934616339643831616564",
+      "signature_der_b64": "MEQCICBFKcJySY+N61GoKWRkhvkQTiG50HMARmrA2+x1cTDhAiBfTEfv6C3oasl6SjY0AMCQLNa++OPmALcZ6l2P5QFYrA==",
+      "valid": true,
+      "note": "A correct answer to a challenge."
+    },
+    {
+      "name": "invalid-flipped-bit",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "MEYCIQC6lL3RN2DPCIiH29tCO+f1N70cq+5mHMIgZe+DM2Xo2QIhAI31rLmJxOoRUBwDz3L99sC6+Nk/3pqTP1vvgj1p98ha",
+      "valid": false,
+      "note": "One bit of s changed."
+    },
+    {
+      "name": "invalid-truncated",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "MEYCIQC6lL3RN2DPCIiH29tCO+f1N70cq+5mHMIgZe+DM2Xo2QIhAI31rLmJxOoRUBwDz3L99sC6+Nk/3pqTP1vvgj0=",
+      "valid": false,
+      "note": "DER cut short."
+    },
+    {
+      "name": "invalid-trailing-bytes",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "MEYCIQC6lL3RN2DPCIiH29tCO+f1N70cq+5mHMIgZe+DM2Xo2QIhAI31rLmJxOoRUBwDz3L99sC6+Nk/3pqTP1vvgj1p98hbAA==",
+      "valid": false,
+      "note": "Valid DER followed by an extra byte."
+    },
+    {
+      "name": "invalid-empty",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "",
+      "valid": false,
+      "note": "Empty signature."
+    },
+    {
+      "name": "invalid-raw-r-s",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "H27lx3IURSqEmZ4GckNfSj0qRXCW6Z3Bfi+7dgud5t6iferd2Qel/N3hWRgyshgeDdxDT5MnXjTsnTXTH0Kpxw==",
+      "valid": false,
+      "note": "64-byte r||s, not DER."
+    },
+    {
+      "name": "invalid-other-nonce",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "MEUCIQDoG3b5a2VzfbMjX3ccYr/oR2FYlkwnD0UKjL4rw5TMjwIgKYwhPO+GBCT9Ey2GXGGk2vTKOhpcoaefI0A2iOJQ2A4=",
+      "valid": false,
+      "note": "Signed a different nonce than the one in the challenge."
+    },
+    {
+      "name": "invalid-other-device",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "MEUCIEkcDPATdbEmKMIdzB+X+f4QhlMRVrNhQeHTg6CaoCUMAiEA26WMAgUPq9TpjFukpmTyxqDhaDJhNQx93VsZ68N5y8Q=",
+      "valid": false,
+      "note": "Signed another device_id."
+    },
+    {
+      "name": "invalid-other-context",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "MEYCIQDJ/FqrXKcCO3f4tVpjnldj4SJj/xIOI+NhrzlUK6rq+AIhAPnxA/IWlQ+EerYkNzZFEEB3FlA2dPzjnH5bGp4VYrBv",
+      "valid": false,
+      "note": "Signed with another context string."
+    },
+    {
+      "name": "invalid-no-context",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "MEUCIDtMs5rlur1yDsD8795z4x/LUCG5UlLS3b3t2hSSr+PJAiEAqcWntR7wXE/xplxfzZKi++DwSuzVYfE/g7jPkR5hHa4=",
+      "valid": false,
+      "note": "Context string left out."
+    },
+    {
+      "name": "invalid-uppercase-device-id",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01A28733-A3BE-7AD3-BB71-7185E2D89F36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930314132383733332d413342452d374144332d424237312d373138354532443839463336",
+      "signature_der_b64": "MEYCIQC6lL3RN2DPCIiH29tCO+f1N70cq+5mHMIgZe+DM2Xo2QIhAI31rLmJxOoRUBwDz3L99sC6+Nk/3pqTP1vvgj1p98hb",
+      "valid": false,
+      "note": "device_id must be signed in lowercase; this message uses uppercase, so the lowercase signature fails."
+    },
+    {
+      "name": "invalid-other-key",
+      "public_key_spki_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE7VHq0GIqvYgZlzM2GV/WL5KXkeymoIHOjgqCbgmQpZfLxY9t162wXjrqfF2ILI3pj3N5webxr8ZcrHqP+PYhsA==",
+      "nonce_hex": "13350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f39",
+      "device_id": "01a28733-a3be-7ad3-bb71-7185e2d89f36",
+      "message_hex": "726465736b2d6167656e742d617574682d763113350137dbb379d9d4e9c57b3b5c36faff9c76e93002484e5c4129596a373f3930316132383733332d613362652d376164332d626237312d373138356532643839663336",
+      "signature_der_b64": "MEYCIQC6lL3RN2DPCIiH29tCO+f1N70cq+5mHMIgZe+DM2Xo2QIhAI31rLmJxOoRUBwDz3L99sC6+Nk/3pqTP1vvgj1p98hb",
+      "valid": false,
+      "note": "Verified under a different public key."
+    }
+  ],
+  "public_key_vectors": [
+    {
+      "name": "valid-p256-spki",
+      "public_key_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJw==",
+      "valid": true,
+      "note": "SubjectPublicKeyInfo, DER, P-256."
+    },
+    {
+      "name": "invalid-p384",
+      "public_key_b64": "MHYwEAYHKoZIzj0CAQYFK4EEACIDYgAE9BSrujwPTDQ1HjQ4qL9xAj47Yc+nL20KzAMu5WnyQB/GqzYOUucrWVpGQo5JjoNZG9odWyLwIZ4ONWGH6zf5Y/Vt0teZObe3xvAIaL+WFf9SYdCohpHz1MZCijNit6gf",
+      "valid": false,
+      "note": "Right type, wrong curve."
+    },
+    {
+      "name": "invalid-rsa",
+      "public_key_b64": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAzCqvxYFsSHz5cbhmEKIzYpM+BX9VE9PSNtxE7MeZh5l1Vrm8Ujxh2OMwiTY+6fCDcnpXwgtdCfzuAKU87Jjyqq7LNFD4aaMUlwFMhiAONCBRHXgmWxieEr1+RXZf+5b8Qb5OAxNiYQR/AfQWjp/obsvfmXKo2paw3okEq2LtMQMW50vZkwvWJIWHHf3hXZfmOOC7n3EWtCLqfq9LduenYNqafc9e9CTwYq40WlJ1L/LiOrrvq/ukSonwCk8Usd1JVyrsOjFRGnOnIIw/gHHQEsDRUeOC0+lGB2XadIv4IuDa2JoxMP4oqQlx1UM6YEuiA4U9r1hPLOqSt6di/AXk2QIDAQAB",
+      "valid": false,
+      "note": "Not an EC key."
+    },
+    {
+      "name": "invalid-raw-point",
+      "public_key_b64": "BFfq8T6L4Knh/kHzmwm94271RoeTe9bS5ocEB23PaFWyZWbzrO5iTUzzEH03uf9WoDDdz6Z86Ow7FFKQTcq57Sc=",
+      "valid": false,
+      "note": "The 65-byte X9.63 point without the SPKI wrapper."
+    },
+    {
+      "name": "invalid-truncated",
+      "public_key_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrnt",
+      "valid": false,
+      "note": "SPKI cut short."
+    },
+    {
+      "name": "invalid-trailing-bytes",
+      "public_key_b64": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEV+rxPovgqeH+QfObCb3jbvVGh5N71tLmhwQHbc9oVbJlZvOs7mJNTPMQfTe5/1agMN3Ppnzo7DsUUpBNyrntJwA=",
+      "valid": false,
+      "note": "SPKI followed by an extra byte."
+    },
+    {
+      "name": "invalid-empty",
+      "public_key_b64": "",
+      "valid": false,
+      "note": "Empty."
+    }
+  ]
+}

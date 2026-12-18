@@ -23,6 +23,15 @@ const (
 	ActionTOTPReset       = "user.totp_reset"
 	ActionPasswordReset   = "user.password_reset"
 	ActionSessionsRevoked = "user.sessions_revoked"
+
+	ActionTokenCreated   = "token.created"
+	ActionTokenRevoked   = "token.revoked"
+	ActionTokenUsed      = "token.used"
+	ActionTokenRejected  = "token.rejected"
+	ActionDeviceEnrolled = "device.enrolled"
+	ActionDeviceApproved = "device.approved"
+	ActionDeviceRenamed  = "device.renamed"
+	ActionDeviceRevoked  = "device.revoked"
 )
 
 // Actor types, matching the audit_logs check constraint.
@@ -99,3 +108,10 @@ func (r *Recorder) List(ctx context.Context, orgID uuid.UUID, limit int32) ([]st
 func nullUUID(id uuid.UUID) uuid.NullUUID {
 	return uuid.NullUUID{UUID: id, Valid: id != uuid.Nil}
 }
+
+// Session actions (P08).
+const (
+	ActionSessionStarted   = "session.started"
+	ActionSessionEnded     = "session.ended"
+	ActionSessionTakenOver = "session.taken_over"
+)

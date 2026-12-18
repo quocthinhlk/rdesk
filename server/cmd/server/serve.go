@@ -12,12 +12,14 @@ import (
 	"github.com/spf13/cobra"
 
 	"github.com/quocthinhlk/rdesk/server/internal/app"
+	deviceshandler "github.com/quocthinhlk/rdesk/server/internal/devices/handler"
+	"github.com/quocthinhlk/rdesk/server/internal/gateway"
 	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
-	identitysvc "github.com/quocthinhlk/rdesk/server/internal/identity/service"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/clock"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/db"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/log"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/metrics"
+	remotehandler "github.com/quocthinhlk/rdesk/server/internal/remote/handler"
 )
 
 // shutdownTimeout is how long in-flight requests get after SIGTERM.
@@ -59,23 +61,44 @@ func serve(ctx context.Context, e *env, role app.Role) error {
 	}
 	defer pool.Close()
 
-	svcs, err := app.NewServices(pool, clock.Real{}, cfg.DataKeyBytes, identitysvc.DefaultConfig(cfg))
+	reg := metrics.New()
+	clk := clock.Real{}
+	svcs, err := app.NewServices(pool, clk, cfg.DataKeyBytes, app.DefaultServicesConfig(cfg), reg)
 	if err != nil {
 		return err
 	}
-
-	reg := metrics.New()
+	opts := app.Options{
+		Config: cfg, Logger: logger, Metrics: reg, DB: pool, Role: role,
+		Identity: identityhandler.New(svcs.Identity), Auth: svcs.Identity,
+		Devices:  deviceshandler.New(svcs.Devices).WithEnricher(app.NewDeviceEnricher(svcs)),
+		Sessions: remotehandler.New(svcs.Remote),
+	}
+	// The gateway keeps live sessions and sockets in this process, so it runs wherever REST does too
+	// (Phase 1 uses --role=all).
+	gwDone := make(chan struct{})
+	gwCtx, stopGateway := context.WithCancel(context.WithoutCancel(ctx))
+	if role == app.RoleAll || role == app.RoleGateway {
+		opts.Gateway = gateway.New(gateway.Deps{
+			Config: gateway.DefaultConfig(cfg, identityhandler.CookieName), Clock: clk, Logger: logger, Metrics: reg,
+			Devices: svcs.Devices, Sessions: svcs.Remote, Auth: svcs.Identity, Bus: svcs.Bus, Tracker: svcs.Tracker, Pool: pool,
+		})
+		go func() {
+			defer close(gwDone)
+			if err := opts.Gateway.Run(gwCtx); err != nil {
+				logger.ErrorContext(ctx, "gateway stopped", "error", err)
+			}
+		}()
+	} else {
+		close(gwDone)
+	}
 	// connCtx outlives the request timeout; it ends at shutdown so long-lived handlers
 	// (WebSocket) can close cleanly.
 	connCtx, cancelConns := context.WithCancel(context.WithoutCancel(ctx))
 	defer cancelConns()
 
 	public := &http.Server{
-		Addr: cfg.HTTPAddr,
-		Handler: app.NewHandler(app.Options{
-			Config: cfg, Logger: logger, Metrics: reg, DB: pool, Role: role,
-			Identity: identityhandler.New(svcs.Identity), Auth: svcs.Identity,
-		}),
+		Addr:              cfg.HTTPAddr,
+		Handler:           app.NewHandler(opts),
 		ReadHeaderTimeout: 10 * time.Second,
 		IdleTimeout:       120 * time.Second,
 		MaxHeaderBytes:    32 << 10,
@@ -111,6 +134,9 @@ func serve(ctx context.Context, e *env, role app.Role) error {
 
 	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), shutdownTimeout)
 	defer cancel()
+	// Sessions end and sockets close first, while the database is still there.
+	stopGateway()
+	<-gwDone
 	err = errors.Join(runErr, public.Shutdown(shutdownCtx), internal.Shutdown(shutdownCtx))
 	logger.InfoContext(shutdownCtx, "stopped")
 	return err

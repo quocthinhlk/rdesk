@@ -69,9 +69,23 @@ tasks:
       - gitleaks git --redact --no-banner .
 
   e2e:
-    desc: End-to-end tests (not written yet)
+    desc: Protocol end-to-end tests against the fake agent (needs Docker; run e2e:up for a manual setup)
+    dir: server
     cmds:
-      - echo "No end-to-end tests yet."
+      - go test -race -tags integration -count=1 -run FakeAgent ./test/integration/...
+
+  e2e:up:
+    desc: Start dev services + coturn + server, then a fake agent enrolled with a fresh token
+    preconditions:
+      - sh: test -f .env
+        msg: "Missing .env. Run: cp .env.example .env and fill it in, including RDESK_TURN_SECRET."
+    cmds:
+      - sh deploy/scripts/e2e-up.sh
+
+  e2e:down:
+    desc: Stop the fake agent and the e2e services (the e2e database is removed)
+    cmds:
+      - sh deploy/scripts/e2e-down.sh
 
   # --- development services ---------------------------------------------------
 

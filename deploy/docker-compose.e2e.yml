@@ -1,0 +1,35 @@
+# End-to-end overlay: adds coturn and points the server at it. Used by `task e2e:up` together with
+# docker-compose.dev.yml (project name rdesk-e2e, so it never touches the data of `task up`).
+# Development only: TURN without TLS, relay ports on the loopback interface.
+
+services:
+  coturn:
+    image: coturn/coturn:4.7
+    restart: unless-stopped
+    command:
+      - -n
+      - --log-file=stdout
+      - --use-auth-secret
+      - --static-auth-secret=${RDESK_TURN_SECRET:?set in .env}
+      - --realm=rdesk.local
+      - --listening-port=3478
+      - --min-port=49160
+      - --max-port=49200
+      - --no-tls
+      - --no-dtls
+      - --no-cli
+      - --fingerprint
+      - --denied-peer-ip=0.0.0.0-0.255.255.255
+    ports:
+      - "127.0.0.1:3478:3478/udp"
+      - "127.0.0.1:3478:3478/tcp"
+      - "127.0.0.1:49160-49200:49160-49200/udp"
+
+  server:
+    environment:
+      RDESK_TURN_SECRET: ${RDESK_TURN_SECRET:?set in .env}
+      RDESK_TURN_URLS: turn:127.0.0.1:3478?transport=udp
+      RDESK_STUN_URLS: stun:127.0.0.1:3478
+    depends_on:
+      coturn:
+        condition: service_started

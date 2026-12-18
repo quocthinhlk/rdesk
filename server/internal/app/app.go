@@ -10,10 +10,13 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	api "github.com/quocthinhlk/rdesk/server/gen/api"
+	deviceshandler "github.com/quocthinhlk/rdesk/server/internal/devices/handler"
+	"github.com/quocthinhlk/rdesk/server/internal/gateway"
 	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/config"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/httpx"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/metrics"
+	remotehandler "github.com/quocthinhlk/rdesk/server/internal/remote/handler"
 )
 
 // Role selects the route groups a process serves (ADR-0003).
@@ -49,15 +52,30 @@ type Options struct {
 	// Identity serves the auth operations; Auth resolves session cookies (the identity service).
 	Identity *identityhandler.Handler
 	Auth     identityhandler.Authenticator
+	// Devices serves enrollment and device management.
+	Devices *deviceshandler.Handler
+	// Sessions serves the session operations; Gateway the two WebSocket endpoints. A nil Gateway
+	// leaves the WebSocket routes answering 501.
+	Sessions *remotehandler.Handler
+	Gateway  *gateway.Gateway
 }
 
 // handlers is the strict server. Module handlers are embedded at depth 1; the fallback's methods
 // sit at depth 2, so a module method always wins and every other operation answers 501.
 type handlers struct {
 	*healthHandler
-	*identityhandler.Handler
+	*identityHandler
+	*devicesHandler
+	*sessionsHandler
 	fallback
 }
+
+// Aliases give the embedded handlers distinct field names; both types are called Handler.
+type (
+	identityHandler = identityhandler.Handler
+	devicesHandler  = deviceshandler.Handler
+	sessionsHandler = remotehandler.Handler
+)
 
 type fallback struct{ NotImplemented }
 
@@ -72,7 +90,7 @@ func NewHandler(o Options) http.Handler {
 		HSTS:           !o.Config.IsDev(),
 	})
 
-	h := handlers{healthHandler: &healthHandler{db: o.DB}, Handler: o.Identity}
+	h := handlers{healthHandler: &healthHandler{db: o.DB}, identityHandler: o.Identity, devicesHandler: o.Devices, sessionsHandler: o.Sessions}
 	strict := api.NewStrictHandlerWithOptions(h, []api.StrictMiddlewareFunc{identityhandler.RequireSession(o.Auth)},
 		api.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  httpx.WriteRequestError,
@@ -100,14 +118,20 @@ func NewHandler(o Options) http.Handler {
 	if o.Role == RoleAll || o.Role == RoleGateway {
 		// WebSocket routes have no request timeout: the connection lives as long as the session.
 		r.Group(func(r chi.Router) {
-			r.Get("/v1/agent/ws", notImplementedWS)
-			r.Get("/v1/viewer/ws", notImplementedWS)
+			if o.Gateway == nil {
+				r.Get("/v1/agent/ws", notImplementedWS)
+				r.Get("/v1/viewer/ws", notImplementedWS)
+				return
+			}
+			agent, viewer := o.Gateway.Handlers()
+			r.Method(http.MethodGet, "/v1/agent/ws", agent)
+			r.Method(http.MethodGet, "/v1/viewer/ws", viewer)
 		})
 	}
 	return r
 }
 
-// notImplementedWS stands in for the gateway until P08.
+// notImplementedWS stands in for the gateway when there is none (tests).
 func notImplementedWS(w http.ResponseWriter, _ *http.Request) {
 	httpx.WriteProblem(w, http.StatusNotImplemented, "not_implemented", "This endpoint is not implemented yet.", nil)
 }

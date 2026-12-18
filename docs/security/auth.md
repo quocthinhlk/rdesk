@@ -46,6 +46,20 @@ server admin user sessions revoke-all --email E
 
 `--totp-secret` (secret cố định cho e2e) chỉ được chấp nhận khi `RDESK_ENV=dev`.
 
+## Thiết bị (agent)
+
+Agent không có mật khẩu hay token dài hạn: server chỉ lưu public key P-256 (ADR-0004), nên lộ database không giả được agent.
+
+| Chủ đề | Cách làm |
+|---|---|
+| Token enrollment | `rdt_` + base62(32 byte); chỉ lưu SHA-256. Hạn, số lượt dùng và thu hồi được kiểm tra trong transaction có `SELECT ... FOR UPDATE`, nên enroll song song không vượt `max_uses`. |
+| Phản hồi lỗi | Token lạ, thu hồi, hết hạn, hết lượt: cùng `404 token_invalid`, cùng nội dung. Lý do chỉ có trong audit. |
+| Brute force | Rate limit theo IP cho cả `preview` và `enroll`. Token có 256 bit entropy nên đoán là bất khả thi; rate limit chủ yếu chống làm đầy audit log. |
+| Challenge | Nonce 32 byte, 30 giây, dùng một lần (tiêu cả khi sai), tối đa 10 000 nonce đang chờ. Không kiểm tra thiết bị có tồn tại lúc phát nonce. |
+| Chữ ký | ECDSA P-256 + SHA-256 trên `rdesk-agent-auth-v1` ‖ nonce ‖ device_id, dạng DER. Kiểm tra chữ ký trước trạng thái thiết bị. |
+| Khóa | Chỉ nhận SPKI DER P-256 ở dạng chuẩn; không enroll cùng một khóa hai lần. |
+| Audit | `token.created`, `token.used`, `token.rejected`, `token.revoked`, `device.enrolled`, `device.approved`, `device.renamed`, `device.revoked`. Không có token (chỉ 6 ký tự đầu), nonce hay chữ ký. |
+
 ## Rủi ro đã chấp nhận
 
 - **Khóa tài khoản có thể bị dùng để DoS.** Ai biết email có thể khóa chủ tài khoản 15 phút bằng
@@ -53,5 +67,11 @@ server admin user sessions revoke-all --email E
   `admin user reset-password`.
 - **SHA-1 trong TOTP** là mặc định mà mọi ứng dụng authenticator đều hỗ trợ. HMAC-SHA1 vẫn an toàn
   cho mục đích này.
+- **Nonce của agent nằm trong bộ nhớ** của process, như rate limit. Khi chạy nhiều gateway, nonce phải chuyển sang kho dùng chung.
+- **Thu hồi thiết bị từ CLI** đến server đang chạy qua Postgres `LISTEN/NOTIFY` (`rdesk_device_revoked`). Nếu kết nối LISTEN
+  đang đứt lúc thu hồi thì thông báo bị mất; thiết bị vẫn bị chặn ở lần xác thực kế tiếp.
+- **Trạng thái phiên đang sống và presence nằm trong bộ nhớ** của process gateway (Phase 1 chạy một process).
+  Khóa phiên thì nằm ở database (unique index một phần), nên không bao giờ có hai phiên sống trên một thiết bị.
+- **Viewer được kiểm tra lại web session mỗi 30 giây** khi socket đang mở; đăng xuất hoặc hết hạn thì socket bị đóng `4401`.
 - **Rate limit nằm trong bộ nhớ**, nên mất khi restart và không chia sẻ giữa nhiều process. Phase 1
   chỉ chạy một process.

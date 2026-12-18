@@ -42,12 +42,33 @@ type Config struct {
 	SessionAbsoluteTTL time.Duration `env:"RDESK_SESSION_ABSOLUTE_TTL" envDefault:"24h"`
 	// LoginRate is "<requests>/<duration>", for example "10/1m": per IP and per account.
 	LoginRate string `env:"RDESK_LOGIN_RATE" envDefault:"10/1m"`
+	// EnrollRate limits the enrollment endpoints per IP, same format as LoginRate.
+	EnrollRate string `env:"RDESK_ENROLL_RATE" envDefault:"10/1m"`
+
+	// Gateway timing (docs/PROTOCOL.md 1.5).
+	// AgentHeartbeat is the interval the agent is told to send Heartbeat at.
+	AgentHeartbeat time.Duration `env:"RDESK_AGENT_HEARTBEAT" envDefault:"20s"`
+	// PresenceTimeout is how long an agent may stay silent before it counts as gone. It is also how long
+	// after a restart the server keeps devices UNKNOWN while agents reconnect.
+	PresenceTimeout time.Duration `env:"RDESK_PRESENCE_TIMEOUT" envDefault:"60s"`
+	// ViewerGrace and AgentGrace are how long a session survives the loss of one side's WebSocket.
+	ViewerGrace time.Duration `env:"RDESK_VIEWER_GRACE" envDefault:"30s"`
+	AgentGrace  time.Duration `env:"RDESK_AGENT_GRACE" envDefault:"30s"`
+	SessionMax  time.Duration `env:"RDESK_SESSION_MAX" envDefault:"12h"`
+
+	// TURN (ADR-0011). Without TURNURLS viewers and agents get STUN only. TURNSecret is the coturn
+	// static-auth-secret.
+	TURNSecret string        `env:"RDESK_TURN_SECRET"`
+	TURNURLs   []string      `env:"RDESK_TURN_URLS" envSeparator:","`
+	STUNURLs   []string      `env:"RDESK_STUN_URLS" envSeparator:","`
+	TURNTTL    time.Duration `env:"RDESK_TURN_TTL" envDefault:"10m"`
 
 	// Parsed values, filled by Load.
 	PublicOrigin    *url.URL       `env:"-"`
 	TrustedPrefixes []netip.Prefix `env:"-"`
 	DataKeyBytes    []byte         `env:"-"`
 	LoginRateLimit  Rate           `env:"-"`
+	EnrollRateLimit Rate           `env:"-"`
 }
 
 // Rate is a number of events per period.
@@ -97,6 +118,9 @@ func keys() []string {
 		"RDESK_ENV", "RDESK_LOG_LEVEL", "RDESK_HTTP_ADDR", "RDESK_METRICS_ADDR", "RDESK_PUBLIC_URL",
 		"RDESK_TRUSTED_PROXIES", "RDESK_REQUEST_TIMEOUT", "RDESK_DATABASE_URL", "RDESK_DATABASE_MAX_CONNS",
 		"RDESK_DATA_KEY", "RDESK_SESSION_IDLE_TTL", "RDESK_SESSION_ABSOLUTE_TTL", "RDESK_LOGIN_RATE",
+		"RDESK_ENROLL_RATE", "RDESK_AGENT_HEARTBEAT", "RDESK_PRESENCE_TIMEOUT", "RDESK_VIEWER_GRACE",
+		"RDESK_AGENT_GRACE", "RDESK_SESSION_MAX", "RDESK_TURN_SECRET", "RDESK_TURN_URLS", "RDESK_STUN_URLS",
+		"RDESK_TURN_TTL",
 	}
 }
 
@@ -165,6 +189,29 @@ func (c *Config) validate() error {
 	if c.LoginRateLimit, err = ParseRate(c.LoginRate); err != nil {
 		fail("RDESK_LOGIN_RATE: %w", err)
 	}
+	for name, d := range map[string]time.Duration{
+		"RDESK_AGENT_HEARTBEAT": c.AgentHeartbeat, "RDESK_PRESENCE_TIMEOUT": c.PresenceTimeout,
+		"RDESK_VIEWER_GRACE": c.ViewerGrace, "RDESK_AGENT_GRACE": c.AgentGrace, "RDESK_SESSION_MAX": c.SessionMax,
+		"RDESK_TURN_TTL": c.TURNTTL,
+	} {
+		if d <= 0 {
+			fail("%s must be positive", name)
+		}
+	}
+	if c.AgentHeartbeat >= c.PresenceTimeout {
+		fail("RDESK_AGENT_HEARTBEAT must be shorter than RDESK_PRESENCE_TIMEOUT")
+	}
+	if (c.TURNSecret == "") != (len(c.TURNURLs) == 0) {
+		fail("RDESK_TURN_SECRET and RDESK_TURN_URLS must be set together")
+	}
+	for _, u := range append(append([]string{}, c.TURNURLs...), c.STUNURLs...) {
+		if !strings.HasPrefix(u, "turn:") && !strings.HasPrefix(u, "turns:") && !strings.HasPrefix(u, "stun:") && !strings.HasPrefix(u, "stuns:") {
+			fail("RDESK_TURN_URLS and RDESK_STUN_URLS: %q is not a turn:, turns:, stun: or stuns: URL", u)
+		}
+	}
+	if c.EnrollRateLimit, err = ParseRate(c.EnrollRate); err != nil {
+		fail("RDESK_ENROLL_RATE: %w", err)
+	}
 	return errors.Join(errs...)
 }
 
@@ -187,5 +234,15 @@ func (c *Config) Redacted() map[string]any {
 		"session_idle_ttl":     c.SessionIdleTTL.String(),
 		"session_absolute_ttl": c.SessionAbsoluteTTL.String(),
 		"login_rate":           c.LoginRate,
+		"enroll_rate":          c.EnrollRate,
+		"agent_heartbeat":      c.AgentHeartbeat.String(),
+		"presence_timeout":     c.PresenceTimeout.String(),
+		"viewer_grace":         c.ViewerGrace.String(),
+		"agent_grace":          c.AgentGrace.String(),
+		"session_max":          c.SessionMax.String(),
+		"turn_urls":            c.TURNURLs,
+		"stun_urls":            c.STUNURLs,
+		"turn_secret":          "[REDACTED]",
+		"turn_ttl":             c.TURNTTL.String(),
 	}
 }

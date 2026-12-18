@@ -399,3 +399,40 @@ func truncate(s string, n int) string {
 	}
 	return s[:n]
 }
+
+// ConfirmTOTP asks a signed-in user for a fresh TOTP code before a sensitive action, such as taking
+// over a session (CLAUDE.md §7.2). Only a TOTP code counts, not a recovery code. Like the login
+// step it is rate limited, counts failures toward the account lock and never accepts a code twice.
+func (s *Service) ConfirmTOTP(ctx context.Context, p authz.Principal, code string, meta RequestMeta) error {
+	u, err := s.q.GetUserByID(ctx, p.UserID)
+	if err != nil {
+		return fmt.Errorf("identity: confirm TOTP: %w", err)
+	}
+	if err := s.limit(meta, normalizeEmail(u.Email)); err != nil {
+		return err
+	}
+	now := s.clock.Now()
+	fail := func(reason string) error {
+		s.record(ctx, auditsvc.Entry{
+			OrgID: p.OrgID, ActorType: auditsvc.ActorUser, ActorID: u.ID, Action: auditsvc.ActionTOTPFailure,
+			IP: meta.IP, Metadata: map[string]any{"reason": reason, "purpose": "confirm"},
+		})
+		return ErrTOTPInvalid
+	}
+	if u.LockedUntil != nil && u.LockedUntil.After(now) {
+		return fail("locked")
+	}
+	code = strings.TrimSpace(code)
+	if !totpPattern.MatchString(code) {
+		return fail("malformed")
+	}
+	_, ok, err := s.checkCode(ctx, u, code, now)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		s.countFailure(ctx, u.ID, p.OrgID, meta)
+		return fail("wrong")
+	}
+	return nil
+}

@@ -75,7 +75,7 @@ Một `Chunk` 60 KiB, kể cả `transfer_id` và `offset`, mã hóa ra dưới 
 | Mất agent | 60 giây | Không nhận frame nào trong 3 chu kỳ: server đóng kết nối, thiết bị chuyển `OFFLINE` |
 | Ping viewer | 20 giây | Viewer gửi `Ping`; server đóng kết nối sau 60 giây im lặng |
 | Hạn `SessionGrant` | 30 giây | Viewer phải gửi `SessionJoin` trước `expires_at` |
-| Hạn agent nhận phiên | 10 giây | Từ `SessionRequest` tới `SessionAccept`; quá hạn kết thúc với `AGENT_TIMEOUT` |
+| Hạn agent nhận phiên | 15 giây | Từ lúc tạo phiên (`POST /sessions`) tới `SessionAccept`; quá hạn kết thúc với `AGENT_TIMEOUT` (P08) |
 | Hạn ICE | 30 giây | Từ offer tới khi kết nối; quá hạn kết thúc với `ICE_FAILED` |
 | Ân hạn mất WebSocket | 30 giây | Viewer hoặc agent mất WebSocket khi đang có phiên: chờ kết nối lại trước khi kết thúc với `VIEWER_LOST` hoặc `AGENT_LOST` |
 | Thời lượng tối đa | 12 giờ | Kết thúc với `MAX_DURATION` |
@@ -95,8 +95,8 @@ sequenceDiagram
   participant CLI as server admin
   participant App as RDesk.app
   participant S as Server
-  U->>CLI: enroll-token create --org ...
-  CLI->>S: tạo token (lưu SHA-256, hạn 1 giờ)
+  U->>CLI: admin token create --label ... --ttl 1h --max-uses 1
+  CLI->>S: tạo token (lưu SHA-256, mặc định hạn 1 giờ, dùng 1 lần)
   CLI-->>U: token (chỉ hiện một lần)
   U->>App: nhập token
   App->>S: POST /v1/agent/enroll/preview {token}
@@ -105,12 +105,25 @@ sequenceDiagram
   U->>App: đồng ý
   App->>App: tạo khóa P-256 (Secure Enclave, dự phòng Keychain)
   App->>S: POST /v1/agent/enroll {token, public_key, key_alg, device_name, ...}
-  S->>S: đánh dấu token đã dùng, lưu public key, ghi audit
-  S-->>App: 201 {device_id, status: active}
+  S->>S: một transaction: khóa dòng token, kiểm tra, tăng used_count, lưu public key, ghi audit
+  S-->>App: 201 {device_id, status: active | pending}
   App->>App: lưu device_id
 ```
 
-Lỗi: token lạ, đã dùng hoặc hết hạn trả `404 token_invalid`. Cả hai endpoint đều bị giới hạn tần suất theo IP.
+Lỗi: token lạ, đã thu hồi, hết hạn hoặc hết lượt dùng đều trả `404 token_invalid` với cùng một nội dung, nên bên ngoài
+không phân biệt được lý do (lý do chỉ nằm trong audit `token.rejected`). Cả hai endpoint đều bị giới hạn tần suất theo IP
+(`RDESK_ENROLL_RATE`, mặc định `10/1m`, vượt thì `429 rate_limited` kèm `Retry-After`).
+
+Quy tắc:
+
+- Token có dạng `rdt_` + base62 của 32 byte ngẫu nhiên (47 ký tự). Server chỉ lưu SHA-256; token không bao giờ có trong
+  response hay log (audit chỉ ghi 6 ký tự đầu).
+- `preview` không tiêu lượt dùng. `expires_at` là `null` với token `--ttl never`.
+- `public_key` phải là SPKI DER P-256 ở dạng chuẩn (server mã hóa lại và so sánh từng byte). Cùng một khóa không enroll được
+  hai lần. `key_alg` chỉ nhận `ecdsa-p256`, `platform` chỉ nhận `macos`.
+- Tên thiết bị được làm sạch (bỏ ký tự điều khiển và ký tự định dạng, gộp khoảng trắng) và cắt còn 64 ký tự.
+- Request bị từ chối vì khóa hoặc trường sai (400) không tiêu lượt dùng của token.
+- Token tạo với `--require-approval` cho ra thiết bị `pending`; thiết bị chỉ xác thực được sau `admin device approve`.
 
 ### 2.2 Xác thực agent
 
@@ -135,6 +148,12 @@ sequenceDiagram
   end
 ```
 
+- Nonce 32 byte, sống 30 giây, dùng một lần: mỗi lần `Verify` (đúng hay sai) đều tiêu nonce. Nonce được giữ trong bộ
+  nhớ của process (Phase 1 chạy một process). `IssueChallenge(device_id)` trả nonce, gateway giữ nonce theo từng kết nối
+  và đưa lại cho `Verify(device_id, nonce, signature)`; nhờ vậy hai kết nối cùng `device_id` không giẫm lên nhau.
+- Server kiểm tra chữ ký **trước** trạng thái: chỉ người giữ private key mới biết thiết bị đã bị thu hồi (`4403`);
+  người khác nhận `4401` như mọi lỗi xác thực khác. Thiết bị `pending` cũng bị `4403` sau khi chữ ký đúng.
+- Vector kiểm thử dùng chung với Swift: `server/testdata/p256_vectors.json`.
 - Chữ ký: ECDSA P-256 với SHA-256, mã hóa DER. Chuỗi được ký là byte UTF-8 của `rdesk-agent-auth-v1`, nối với 32 byte nonce, nối với byte UTF-8 của `device_id`.
 - Trước khi xác thực xong, server chỉ chấp nhận `Hello` và `AuthResponse`; frame khác bị đóng `4400`.
 - Agent không bao giờ tắt kiểm tra TLS (CLAUDE.md §7.6).
@@ -380,7 +399,7 @@ sequenceDiagram
   participant S as Server
   participant A as Agent
   participant V as Viewer
-  U->>CLI: device revoke {device_id}
+  U->>CLI: admin device revoke {device_id}
   CLI->>S: đánh dấu revoked, ghi audit
   opt đang có phiên
     S->>A: SessionEnd{DEVICE_REVOKED}
@@ -393,7 +412,12 @@ sequenceDiagram
   Note over A,S: Lần kết nối sau (nếu có) cũng bị đóng 4403
 ```
 
-Muốn dùng lại Mac đó thì phải enroll lại với token mới.
+Muốn dùng lại Mac đó thì phải enroll lại với token mới, và phải sinh khóa mới: public key của thiết bị đã thu hồi vẫn nằm
+trong database nên không enroll lại được bằng khóa cũ.
+
+Service phát sự kiện `device.revoked` (`RevokedEvent{OrgID, DeviceID}`) lên Bus sau khi transaction commit. Bus hiện chạy
+trong bộ nhớ của process, nên lệnh `admin device revoke` chạy ở process CLI **chưa** ngắt được kết nối đang mở của server;
+P08 phải xử lý việc này (xem BACKLOG). Chạy lại `revoke` trên thiết bị đã thu hồi vẫn thành công và phát lại sự kiện.
 
 ## 3. Mã lỗi
 
@@ -408,7 +432,10 @@ Dùng chung cho `Problem.code` của REST và `ErrorInfo.code` của WebSocket.
 | `forbidden` | 403 | Không có quyền |
 | `origin_rejected` | 403 | Origin không hợp lệ hoặc thiếu `X-RDesk-Request` |
 | `not_found` | 404 | Không tồn tại, hoặc thuộc tổ chức khác |
-| `token_invalid` | 404 | Token enrollment lạ, đã dùng hoặc hết hạn |
+| `token_invalid` | 404 | Token enrollment lạ, đã thu hồi, hết hạn hoặc hết lượt |
+| `device_revoked` | (WS) | Thiết bị đã bị thu hồi (chỉ báo cho bên giữ khóa) |
+| `device_pending` | (WS) | Thiết bị chưa được duyệt |
+| `device_not_pending` | 409 | Duyệt một thiết bị không ở trạng thái `pending` (CLI) |
 | `session_active` | 409 | Thiết bị đang có phiên |
 | `device_unavailable` | 409 | Thiết bị offline, đang ngủ hoặc bị thu hồi |
 | `no_active_session` | 409 | Takeover khi không có phiên nào |

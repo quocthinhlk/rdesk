@@ -36,3 +36,4 @@ xcuserdata/
 
 # Task
 .task/
+/.e2e/

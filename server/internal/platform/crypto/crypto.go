@@ -10,6 +10,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"fmt"
+	"math/big"
 )
 
 // TokenBytes is the entropy of every generated token.
@@ -77,4 +78,28 @@ func (s *Sealer) Open(sealed, aad []byte) ([]byte, error) {
 		return nil, ErrDecrypt
 	}
 	return plaintext, nil
+}
+
+const base62Alphabet = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+// base62Len is the number of digits that hold 32 bytes: 62^43 > 2^256.
+const base62Len = 43
+
+// NewBase62Token returns prefix + the 32 random bytes in base62, always base62Len characters, and
+// its SHA-256. It suits tokens a person types or reads aloud, as base64url has "-" and "_".
+func NewBase62Token(prefix string) (token string, hash []byte) {
+	b := make([]byte, TokenBytes)
+	_, _ = rand.Read(b) // never fails since Go 1.24
+	n := new(big.Int).SetBytes(b)
+	digits := make([]byte, base62Len)
+	for i := range digits {
+		digits[i] = '0'
+	}
+	base, rem := big.NewInt(62), new(big.Int)
+	for i := base62Len - 1; n.Sign() > 0; i-- {
+		n.DivMod(n, base, rem)
+		digits[i] = base62Alphabet[rem.Int64()]
+	}
+	token = prefix + string(digits)
+	return token, HashToken(token)
 }

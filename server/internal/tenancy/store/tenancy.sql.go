@@ -84,6 +84,20 @@ func (q *Queries) GetMembership(ctx context.Context, arg GetMembershipParams) (G
 	return i, err
 }
 
+const getOrgOwner = `-- name: GetOrgOwner :one
+SELECT user_id FROM memberships
+WHERE org_id = $1 AND role = 'owner'
+ORDER BY created_at, user_id
+LIMIT 1
+`
+
+func (q *Queries) GetOrgOwner(ctx context.Context, orgID uuid.UUID) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, getOrgOwner, orgID)
+	var user_id uuid.UUID
+	err := row.Scan(&user_id)
+	return user_id, err
+}
+
 const getOrganization = `-- name: GetOrganization :one
 SELECT id, name, created_at FROM organizations WHERE id = $1
 `
@@ -127,6 +141,31 @@ func (q *Queries) ListMembershipsByUser(ctx context.Context, userID uuid.UUID) (
 			&i.Role,
 			&i.OrgName,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listOrganizations = `-- name: ListOrganizations :many
+SELECT id, name, created_at FROM organizations ORDER BY created_at, id LIMIT $1
+`
+
+// CLI only: Phase 1 resolves "the" organization when there is exactly one.
+func (q *Queries) ListOrganizations(ctx context.Context, rowLimit int32) ([]Organization, error) {
+	rows, err := q.db.Query(ctx, listOrganizations, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Organization{}
+	for rows.Next() {
+		var i Organization
+		if err := rows.Scan(&i.ID, &i.Name, &i.CreatedAt); err != nil {
 			return nil, err
 		}
 		items = append(items, i)

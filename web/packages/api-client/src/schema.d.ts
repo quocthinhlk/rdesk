@@ -368,10 +368,10 @@ export interface components {
             /** @example 0.1.0 (1) */
             agent_version: string;
             /**
-             * @description Enrollment status. A revoked device can no longer connect.
+             * @description Enrollment status. A pending device waits for approval (`admin device approve`); a revoked device can no longer connect.
              * @enum {string}
              */
-            status: "active" | "revoked";
+            status: "pending" | "active" | "revoked";
             presence: components["schemas"]["Presence"];
             /** @description The session holding the device, or null. */
             active_session: components["schemas"]["ActiveSession"] | null;
@@ -442,10 +442,13 @@ export interface components {
         EnrollmentToken: string;
         EnrollmentPreview: {
             org_name: string;
-            /** @example t***@e***.com */
+            /** @example t***@gmail.com */
             account_email_masked: string;
-            /** Format: date-time */
-            expires_at: string;
+            /**
+             * Format: date-time
+             * @description Null for a token that never expires.
+             */
+            expires_at: string | null;
         };
         EnrollmentRequest: {
             token: components["schemas"]["EnrollmentToken"];
@@ -462,8 +465,11 @@ export interface components {
         EnrollmentResult: {
             /** Format: uuid */
             device_id: string;
-            /** @enum {string} */
-            status: "active";
+            /**
+             * @description `pending` when the token requires approval by an administrator.
+             * @enum {string}
+             */
+            status: "active" | "pending";
         };
         Health: {
             /** @enum {string} */

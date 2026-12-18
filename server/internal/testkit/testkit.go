@@ -21,6 +21,8 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/quocthinhlk/rdesk/server/internal/app"
+	deviceshandler "github.com/quocthinhlk/rdesk/server/internal/devices/handler"
+	"github.com/quocthinhlk/rdesk/server/internal/gateway"
 	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
 	identitysvc "github.com/quocthinhlk/rdesk/server/internal/identity/service"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/apperr"
@@ -29,6 +31,7 @@ import (
 	"github.com/quocthinhlk/rdesk/server/internal/platform/config"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/db/dbtest"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/metrics"
+	remotehandler "github.com/quocthinhlk/rdesk/server/internal/remote/handler"
 )
 
 // PublicURL is the origin of the test server.
@@ -44,6 +47,8 @@ type Env struct {
 	Clock    *clock.Fake
 	Config   *config.Config
 	Services *app.Services
+	Gateway  *gateway.Gateway
+	Metrics  *metrics.Registry
 	Logs     *SafeBuffer
 	Server   *httptest.Server
 }
@@ -77,6 +82,8 @@ func New(t testing.TB, extraEnv ...string) *Env {
 		"RDESK_PUBLIC_URL":   PublicURL,
 		"RDESK_DATABASE_URL": "postgres://unused@localhost/unused",
 		"RDESK_DATA_KEY":     base64.StdEncoding.EncodeToString(bytes.Repeat([]byte{42}, 32)),
+		// Generous, so that a test is not limited by accident; a rate-limit test lowers it.
+		"RDESK_ENROLL_RATE": "1000/1m",
 	}
 	for _, kv := range extraEnv {
 		k, v, _ := strings.Cut(kv, "=")
@@ -88,19 +95,45 @@ func New(t testing.TB, extraEnv ...string) *Env {
 	}
 	e := &Env{T: t, Pool: dbtest.NewPool(t), Clock: clock.NewFake(Start), Config: cfg, Logs: &SafeBuffer{}}
 
-	idCfg := identitysvc.DefaultConfig(cfg)
-	idCfg.Password = FastPasswordParams
-	e.Services, err = app.NewServices(e.Pool, e.Clock, cfg.DataKeyBytes, idCfg)
+	svcCfg := app.DefaultServicesConfig(cfg)
+	svcCfg.Identity.Password = FastPasswordParams
+	e.Metrics = metrics.New()
+	e.Services, err = app.NewServices(e.Pool, e.Clock, cfg.DataKeyBytes, svcCfg, e.Metrics)
 	if err != nil {
 		t.Fatal(err)
 	}
 	logger := slog.New(slog.NewJSONHandler(e.Logs, &slog.HandlerOptions{Level: slog.LevelDebug}))
+
+	gwCfg := gateway.DefaultConfig(cfg, identityhandler.CookieName)
+	gwCfg.SweepInterval = 10 * time.Millisecond // deadlines follow the fake clock; check often in real time
+	gwCfg.RevalidateEvery = 24 * time.Hour
+	e.Gateway = gateway.New(gateway.Deps{
+		Config: gwCfg, Clock: e.Clock, Logger: logger, Metrics: e.Metrics, Devices: e.Services.Devices,
+		Sessions: e.Services.Remote, Auth: e.Services.Identity, Bus: e.Services.Bus, Tracker: e.Services.Tracker, Pool: e.Pool,
+	})
+	ctx, stop := context.WithCancel(context.Background())
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		_ = e.Gateway.Run(ctx)
+	}()
+	// Cleanups run last in, first out: the gateway stops before the server and the database go.
+	t.Cleanup(func() { stop(); <-done })
+
 	e.Server = httptest.NewServer(app.NewHandler(app.Options{
-		Config: cfg, Logger: logger, Metrics: metrics.New(), DB: e.Pool, Role: app.RoleAll,
+		Config: cfg, Logger: logger, Metrics: e.Metrics, DB: e.Pool, Role: app.RoleAll,
 		Identity: identityhandler.New(e.Services.Identity), Auth: e.Services.Identity,
+		Devices:  deviceshandler.New(e.Services.Devices).WithEnricher(app.NewDeviceEnricher(e.Services)),
+		Sessions: remotehandler.New(e.Services.Remote),
+		Gateway:  e.Gateway,
 	}))
 	t.Cleanup(e.Server.Close)
 	return e
+}
+
+// WSURL returns the WebSocket URL of path on the test server.
+func (e *Env) WSURL(path string) string {
+	return "ws" + strings.TrimPrefix(e.Server.URL, "http") + path
 }
 
 // User is a bootstrapped user with everything needed to sign in.

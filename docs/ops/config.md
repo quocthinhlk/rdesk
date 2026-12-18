@@ -21,7 +21,26 @@ cấu hình với các secret đã che (`[REDACTED]`).
 | `RDESK_DATA_KEY` | ✔ (secret) | | 32 byte ở dạng base64 (`openssl rand -base64 32`). Là khóa AES-256-GCM cho secret lưu trong DB (TOTP). **Mất khóa này thì mọi TOTP phải đăng ký lại.** |
 | `RDESK_SESSION_IDLE_TTL` | | `2h` | Phiên web hết hạn sau khoảng thời gian không hoạt động này. |
 | `RDESK_SESSION_ABSOLUTE_TTL` | | `24h` | Tuổi tối đa của phiên web. Phải lớn hơn hoặc bằng idle TTL. |
+| `RDESK_ENROLL_RATE` | | `10/1m` | Giới hạn số request tới `POST /v1/agent/enroll` và `/enroll/preview`, tính theo IP (hai endpoint chung một bộ đếm). |
 | `RDESK_LOGIN_RATE` | | `10/1m` | Giới hạn số lần thử login/TOTP, dạng `<số lần>/<khoảng thời gian>`, tính riêng theo IP và theo tài khoản. |
+
+### Gateway và phiên điều khiển (P08)
+
+| Biến | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `RDESK_AGENT_HEARTBEAT` | | `20s` | Chu kỳ heartbeat server báo cho agent trong `AuthOk`. Phải nhỏ hơn `RDESK_PRESENCE_TIMEOUT`. |
+| `RDESK_PRESENCE_TIMEOUT` | | `60s` | Agent im lặng quá khoảng này thì bị coi là mất kết nối (OFFLINE) và bị đóng. Cũng là cửa sổ UNKNOWN sau khi server khởi động. |
+| `RDESK_VIEWER_GRACE` | | `30s` | Sau khi viewer mất kết nối, phiên được giữ chừng này để viewer nối lại bằng `SessionJoin`; hết hạn thì kết thúc `VIEWER_LOST`. |
+| `RDESK_AGENT_GRACE` | | `30s` | Tương tự cho agent; hết hạn thì kết thúc `AGENT_LOST`. |
+| `RDESK_SESSION_MAX` | | `12h` | Thời lượng tối đa của một phiên; hết hạn kết thúc `MAX_DURATION`. |
+| `RDESK_TURN_SECRET` | | | `static-auth-secret` của coturn (secret). Phải đặt cùng `RDESK_TURN_URLS`. |
+| `RDESK_TURN_URLS` | | | Danh sách URL `turn:`/`turns:` cách nhau bằng dấu phẩy. |
+| `RDESK_STUN_URLS` | | | Danh sách URL `stun:`/`stuns:` cách nhau bằng dấu phẩy. |
+| `RDESK_TURN_TTL` | | `10m` | Hạn của credential TURN (`<hết hạn>:<session_id>`, HMAC-SHA1). |
+
+Các hạn cố định trong code: agent phải xong `Hello` và `AuthResponse` trong 10 giây; agent phải `SessionAccept` trong
+15 giây kể từ lúc tạo phiên, và phiên phải `active` trong 30 giây kể từ lúc đó (`ICE_FAILED`); viewer phải `SessionJoin`
+trong 30 giây (hạn của grant).
 
 Thời lượng viết theo cú pháp Go (`90s`, `15m`, `2h`).
 
@@ -43,6 +62,11 @@ server admin bootstrap --email E --org-name N [--totp-secret S]
 server admin user reset-password --email E
 server admin user reset-totp --email E [--totp-secret S]
 server admin user sessions revoke-all --email E
+server admin token create [--label L] [--ttl 1h|7d|never] [--max-uses N] [--require-approval] [--org ID]
+server admin token list|revoke <id> [--org ID]
+server admin device list [--org ID]
+server admin device approve|revoke <id> [--org ID]
+server admin device rename <id> <name> [--org ID]
 server version
 ```
 
@@ -50,6 +74,11 @@ Các lệnh `admin` đọc mật khẩu từ stdin: trên terminal thì không h
 còn khi chạy trong script thì đọc từng dòng. Trong `task up`, có thể chạy:
 `docker compose --env-file .env -f deploy/docker-compose.dev.yml run --rm migrate admin bootstrap --email … --org-name …`
 (thêm `-T` khi đưa dữ liệu vào stdin qua pipe). Chi tiết bảo mật xem [docs/security/auth.md](../security/auth.md).
+
+`admin token create` in token ra **stdout** (một dòng, chỉ hiện một lần) và thông tin phụ ra stderr, nên dùng được
+`TOKEN=$(server admin token create)`. Mặc định hạn 1 giờ và dùng một lần. `--org` chỉ cần khi có nhiều hơn một organization.
+`admin device revoke` ghi vào database và gửi `NOTIFY rdesk_device_revoked`; server đang chạy (process khác) nhận được
+và ngắt agent, kết thúc phiên trong vòng vài giây (P08).
 
 `--role=api` chỉ phục vụ REST, `--role=gateway` chỉ phục vụ WebSocket. Mọi role đều có `/healthz` và
 `/readyz`. Phase 1 dùng `all`.

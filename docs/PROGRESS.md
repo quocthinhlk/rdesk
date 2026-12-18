@@ -12,9 +12,9 @@ Tên của các prompt chưa nhận để trống, sẽ điền khi có.
 | P04 | Contract (OpenAPI, Protobuf) | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
 | P05 | Nền tảng server (platform, schema, CLI, Docker) | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
 | P06 | Identity và tenancy (đăng nhập, TOTP, phiên, CLI) | Chờ CI (đã pass `task check` ở máy dev) | 2026-12-18 | |
-| P07 | | Chưa làm | | |
-| P08 | | Chưa làm | | |
-| P09 | | Chưa làm | | |
+| P07 | Thiết bị và enrollment (token, enroll, challenge P-256, quản lý) | Chờ CI (đã pass test và lint trên máy dev, chưa chạy `-race`, `mac:*`, `buf breaking`) | 2026-12-18 | |
+| P08 | Gateway agent/viewer, presence, khóa phiên, signaling, phiên điều khiển | Chờ CI (đã pass test tích hợp và lint trên máy dev; chưa chạy `-race` vì máy dev không có gcc) | 2026-12-18 | |
+| P09 | Agent giả (fakeagent): WebRTC, 6 DataChannel, file có resume, debug HTTP, e2e, CI | Chờ CI (đã pass test tích hợp trên máy dev; chưa chạy `-race`) | 2026-12-18 | |
 | P10 | | Chưa làm | | |
 | P11 | | Chưa làm | | |
 | P12 | | Chưa làm | | |

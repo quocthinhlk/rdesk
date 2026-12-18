@@ -113,3 +113,32 @@ func (s *Service) GetMembership(ctx context.Context, orgID, userID uuid.UUID) (M
 	}
 	return Membership{OrgID: r.OrgID, OrgName: r.OrgName, UserID: r.UserID, Role: Role(r.Role)}, nil
 }
+
+// SoleOrg returns the only organization, for the CLI of a Phase 1 install. With none or several it
+// fails, and the caller must say which one it means.
+func (s *Service) SoleOrg(ctx context.Context) (Org, error) {
+	rows, err := s.q.ListOrganizations(ctx, 2)
+	if err != nil {
+		return Org{}, fmt.Errorf("tenancy: list orgs: %w", err)
+	}
+	switch len(rows) {
+	case 0:
+		return Org{}, apperr.New(apperr.KindNotFound, "not_found", "There is no organization yet. Run admin bootstrap first.")
+	case 1:
+		return Org{ID: rows[0].ID, Name: rows[0].Name, CreatedAt: rows[0].CreatedAt}, nil
+	default:
+		return Org{}, apperr.Invalid("There are several organizations; pass --org <id>.")
+	}
+}
+
+// OrgOwner returns the oldest owner of an organization.
+func (s *Service) OrgOwner(ctx context.Context, orgID uuid.UUID) (uuid.UUID, error) {
+	id, err := s.q.GetOrgOwner(ctx, orgID)
+	if db.IsNotFound(err) {
+		return uuid.Nil, apperr.ErrNotFound
+	}
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("tenancy: owner: %w", err)
+	}
+	return id, nil
+}

@@ -190,3 +190,22 @@ func MaxBodyBytes(n int64) func(http.Handler) http.Handler {
 		})
 	}
 }
+
+type userAgentKey struct{}
+
+// UserAgent stores the User-Agent header in the context, cut to 256 characters.
+func UserAgent(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		ua := r.UserAgent()
+		if rs := []rune(ua); len(rs) > 256 {
+			ua = string(rs[:256])
+		}
+		next.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), userAgentKey{}, ua)))
+	})
+}
+
+// UserAgentFrom returns what UserAgent stored, or "".
+func UserAgentFrom(ctx context.Context) string {
+	ua, _ := ctx.Value(userAgentKey{}).(string)
+	return ua
+}

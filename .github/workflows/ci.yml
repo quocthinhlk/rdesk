@@ -72,10 +72,45 @@ jobs:
           install-only: true
       - run: task server:lint
       - run: task server:test
-      # Docker is available on ubuntu runners; testcontainers starts PostgreSQL.
-      - run: task server:test:integration
       - name: Build the server image
         run: docker build --build-arg VERSION=${{ github.sha }} -t rdesk-server:ci server
+
+  # Integration tests (testcontainers starts PostgreSQL; includes the fake agent over real WebRTC) and a
+  # smoke test of the real binaries against a PostgreSQL service.
+  integration:
+    needs: changes
+    if: github.event_name == 'push' || needs.changes.outputs.server == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:19-alpine
+        env:
+          POSTGRES_USER: rdesk
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: rdesk
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U rdesk -d rdesk" --health-interval 2s --health-timeout 3s --health-retries 30
+    env:
+      RDESK_DATABASE_URL: postgres://rdesk:ci@127.0.0.1:5432/rdesk?sslmode=disable
+      RDESK_PUBLIC_URL: http://127.0.0.1:18080
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: server/go.mod
+          cache-dependency-path: server/go.sum
+      - uses: go-task/setup-task@v2
+      - run: task server:test:integration
+      - name: Smoke test with the real binaries
+        run: |
+          mkdir -p server/bin
+          go -C server build -o bin/server ./cmd/server
+          go -C server build -o bin/fakeagent ./cmd/fakeagent
+          export RDESK_DATA_KEY=$(openssl rand -base64 32)
+          sh deploy/scripts/ci-smoke.sh
 
   web:
     needs: changes
