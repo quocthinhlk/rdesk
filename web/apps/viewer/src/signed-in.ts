@@ -1,0 +1,4 @@
+// Everything behind sign-in, loaded on demand so that the login pages stay small.
+export { AppShell } from './layout/app-shell.tsx';
+export { DevicesPage } from './routes/devices.tsx';
+export { SessionPage } from './routes/session.tsx';

@@ -1,0 +1,159 @@
+// Shared helpers for the browser tests. They expect `task e2e:up`: the e2e account, its fixed TOTP
+// secret and an enrolled fake agent whose identity is in .e2e/state.
+import { type ChildProcess, spawn } from 'node:child_process';
+import { existsSync, mkdirSync, openSync, readFileSync, writeFileSync } from 'node:fs';
+import { join, resolve } from 'node:path';
+import { expect, type Page, type TestInfo } from '@playwright/test';
+import { generateSync } from 'otplib';
+
+export const repoRoot = resolve(import.meta.dirname, '../../../..');
+export const e2eDir = join(repoRoot, '.e2e');
+
+export const account = {
+  email: process.env.E2E_EMAIL ?? 'e2e@rdesk.local',
+  password: process.env.E2E_PASSWORD ?? 'e2e-password-0123456789',
+  totpSecret: process.env.E2E_TOTP_SECRET ?? 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
+};
+
+export const serverUrl = process.env.E2E_SERVER_URL ?? 'http://localhost:8080';
+/** RDESK_PRESENCE_TIMEOUT of the e2e server (docker-compose.e2e.yml), in seconds. */
+export const presenceTimeoutS = Number(process.env.E2E_PRESENCE_TIMEOUT_S ?? 15);
+
+const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+// --- TOTP ---------------------------------------------------------------------------------------
+// The server accepts the codes of steps now-1 … now+1, but each step at most once per user and
+// never one older than the last accepted (docs/security/auth.md). The last step used is kept in a
+// file so that it survives across test files and runs.
+const stepFile = join(e2eDir, 'playwright-totp-step');
+const period = 30;
+
+function lastStep(): number {
+  try {
+    return Number(readFileSync(stepFile, 'utf8')) || 0;
+  } catch {
+    return 0;
+  }
+}
+
+function nowStep(): number {
+  return Math.floor(Date.now() / 1000 / period);
+}
+
+/** The next step that has not been used yet, preferring the oldest one the server still accepts. */
+function candidateStep(): number {
+  const now = nowStep();
+  const intoStep = (Date.now() / 1000) % period;
+  // now-1 is only safe early in the step; later it may expire before the request arrives.
+  const oldest = intoStep < 20 ? now - 1 : now;
+  return Math.max(lastStep() + 1, oldest);
+}
+
+/** Waits until a code can be produced without waiting, so a time-critical step does not stall. */
+export async function waitForFreshTotp(): Promise<void> {
+  while (candidateStep() > nowStep() + 1) await sleep(500);
+}
+
+/** A TOTP code that was never used before, waiting for the next 30-second step if needed. */
+export async function freshTotp(): Promise<string> {
+  await waitForFreshTotp();
+  const step = candidateStep();
+  mkdirSync(e2eDir, { recursive: true });
+  writeFileSync(stepFile, String(step));
+  return generateSync({ secret: account.totpSecret, epoch: step * period });
+}
+
+// --- sign-in ------------------------------------------------------------------------------------
+
+export async function fillPassword(page: Page, password = account.password) {
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(account.email);
+  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+}
+
+/** Types a code into the six boxes, one key at a time, like a user. */
+export async function typeOtp(page: Page, code: string, firstBoxId = 'totp-0') {
+  await page.locator(`#${firstBoxId}`).focus();
+  await page.keyboard.type(code, { delay: 20 });
+}
+
+export async function login(page: Page) {
+  await fillPassword(page);
+  await expect(page).toHaveURL(/\/login\/totp$/);
+  await typeOtp(page, await freshTotp());
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole('heading', { name: 'Thiết bị' })).toBeVisible();
+}
+
+// --- screenshots for the report -----------------------------------------------------------------
+
+export const screenshotDir = process.env.E2E_SCREENSHOTS ?? join(e2eDir, 'screenshots');
+
+/** Saves a full-page screenshot as <project>-<name>.png. */
+export async function snap(page: Page, info: TestInfo, name: string) {
+  await page.screenshot({ path: join(screenshotDir, `${info.project.name}-${name}.png`), fullPage: true });
+}
+
+// --- fake agent ---------------------------------------------------------------------------------
+
+export function deviceId(): string {
+  const raw = JSON.parse(readFileSync(join(e2eDir, 'state', 'device.json'), 'utf8')) as { device_id: string };
+  return raw.device_id;
+}
+
+function alive(pid: number): boolean {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+async function killAndWait(pid: number) {
+  if (!alive(pid)) return;
+  process.kill(pid, 'SIGTERM');
+  for (let i = 0; i < 100 && alive(pid); i++) await sleep(100);
+  if (alive(pid)) process.kill(pid, 'SIGKILL');
+}
+
+const pidFile = join(e2eDir, 'fakeagent.pid');
+const binary = join(e2eDir, 'fakeagent');
+
+function agentArgs(extra: string[]): string[] {
+  return ['--server', serverUrl, '--state-dir', join(e2eDir, 'state'), '--sandbox', join(e2eDir, 'sandbox'), ...extra];
+}
+
+/** Stops the fake agent that `task e2e:up` started in the background, if it runs. */
+export async function stopBackgroundAgent() {
+  if (!existsSync(pidFile)) return;
+  const pid = Number(readFileSync(pidFile, 'utf8'));
+  if (pid) await killAndWait(pid);
+}
+
+/** Starts the background agent again, as `task e2e:up` left it, so `task e2e:down` can stop it. */
+export function restoreBackgroundAgent() {
+  const out = openSync(join(e2eDir, 'fakeagent.log'), 'a');
+  const child = spawn(binary, agentArgs(['--debug-addr', '127.0.0.1:9191']), { detached: true, stdio: ['ignore', out, out] });
+  child.unref();
+  if (child.pid) writeFileSync(pidFile, String(child.pid));
+}
+
+/** A fake agent process owned by one test. */
+export class FakeAgent {
+  private child: ChildProcess | null = null;
+
+  start(opts: { simulateSleep?: boolean; sleepFor?: string } = {}) {
+    if (!existsSync(binary)) throw new Error(`${binary} is missing: run task e2e:up first`);
+    const extra = opts.simulateSleep ? ['--simulate-sleep', '--sleep-for', opts.sleepFor ?? '30s'] : [];
+    const out = openSync(join(e2eDir, 'fakeagent-playwright.log'), 'a');
+    this.child = spawn(binary, agentArgs(extra), { stdio: ['ignore', out, out] });
+  }
+
+  async stop() {
+    const pid = this.child?.pid;
+    this.child = null;
+    if (pid) await killAndWait(pid);
+  }
+}

@@ -56,3 +56,12 @@
 - fakeagent: `ListDir` trả tối đa 500 mục, chưa phân trang; không có kiểm tra dung lượng (`no_space`) trước khi nhận upload (P09).
 - `TestAdminResets` (P06) có lần chạy 10 giây rồi fail khi máy đang tải nặng (1 trong khoảng 30 lần chạy); cần tìm timeout gây ra (P09).
 - Job CI `integration` chưa từng chạy trên GitHub; cần quan sát lần chạy đầu, nhất là `-race` với WebRTC (P09).
+
+## Web
+
+- Trạng thái phiên trên thẻ thiết bị (`pending` → `connecting` → `active`) chỉ lấy một lần bằng `GET /v1/sessions/{id}` khi phiên xuất hiện; server chưa đẩy thay đổi trạng thái phiên cho viewer không tham gia phiên. Cân nhắc thêm trường vào `DevicePresence` hoặc một message riêng (P11).
+- Server không phân biệt "bị khóa" với "sai mật khẩu" (cố ý, docs/security/auth.md); màn đăng nhập chỉ hiện gợi ý về khóa sau 3 lần sai liên tiếp ở phía trình duyệt (P10).
+- Thêm bản dịch `en.ts` cho `web/apps/viewer/src/strings` (P10).
+- Playwright chưa chạy trong CI: cần job dựng `task e2e:up` (Docker, Go, coturn) rồi `pnpm -C web e2e` (P10, P11).
+- Kiểm tra Edge (`channel: msedge`) trên máy Windows thật; máy dev macOS không có Edge (P10).
+- `.env.example` để `<password>` không có nháy trong `RDESK_DATABASE_URL`; copy nguyên làm `sh` hiểu sai (`. ./.env` lỗi ở `task e2e:up`, `task dev:server`). Nên đổi ví dụ hoặc đọc `.env` an toàn hơn trong script (P10).

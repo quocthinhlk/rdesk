@@ -1,0 +1,42 @@
+# Development front end: serves the built viewer (web/apps/viewer/dist) and proxies /v1 (REST and
+# WebSocket) to the server, so the browser sees one origin, as in production. Plain HTTP on the
+# loopback only; production TLS lives in the production Caddyfile.
+#
+# RDESK_UPSTREAM    host:port of the server        (compose: server:8080)
+# RDESK_WEB_ORIGIN  the origin of this front end   (default http://localhost:8088)
+# RDESK_PUBLIC_URL  the server's public origin     (default http://localhost:8080)
+{
+	admin off
+	auto_https off
+}
+
+:8088 {
+	encode zstd gzip
+
+	header {
+		Content-Security-Policy "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+		X-Content-Type-Options nosniff
+		Referrer-Policy no-referrer
+		X-Frame-Options DENY
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+
+	handle /v1/* {
+		reverse_proxy {$RDESK_UPSTREAM:localhost:8080} {
+			# The server accepts only RDESK_PUBLIC_URL as Origin. Present this front end's own origin
+			# as the public one; any other Origin is passed unchanged and rejected by the server.
+			header_up Origin "^{$RDESK_WEB_ORIGIN:http://localhost:8088}$" "{$RDESK_PUBLIC_URL:http://localhost:8080}"
+		}
+	}
+
+	handle {
+		root * /srv
+		@assets path /assets/*
+		header @assets Cache-Control "public, max-age=31536000, immutable"
+		@html not path /assets/*
+		header @html Cache-Control "no-cache"
+		try_files {path} /index.html
+		file_server
+	}
+}

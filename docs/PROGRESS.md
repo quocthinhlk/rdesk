@@ -15,8 +15,8 @@ Tên của các prompt chưa nhận để trống, sẽ điền khi có.
 | P07 | Thiết bị và enrollment (token, enroll, challenge P-256, quản lý) | Chờ CI (đã pass test và lint trên máy dev, chưa chạy `-race`, `mac:*`, `buf breaking`) | 2026-12-18 | |
 | P08 | Gateway agent/viewer, presence, khóa phiên, signaling, phiên điều khiển | Chờ CI (đã pass test tích hợp và lint trên máy dev; chưa chạy `-race` vì máy dev không có gcc) | 2026-12-18 | |
 | P09 | Agent giả (fakeagent): WebRTC, 6 DataChannel, file có resume, debug HTTP, e2e, CI | Chờ CI (đã pass test tích hợp trên máy dev; chưa chạy `-race`) | 2026-12-18 | |
-| P10 | | Chưa làm | | |
-| P11 | | Chưa làm | | |
+| P10 | Web client: khung, gói dùng chung (ui, api-client), đăng nhập + TOTP | Chờ CI (đã pass lint, tsc, Vitest, Playwright trên máy dev) | 2026-12-19 | |
+| P11 | Màn hình thiết bị: ViewerConnection, store presence, Connect/Disconnect, takeover | Chờ CI (đã pass lint, tsc, Vitest, Playwright trên máy dev) | 2026-12-19 | |
 | P12 | | Chưa làm | | |
 | P13 | | Chưa làm | | |
 | P14 | | Chưa làm | | |

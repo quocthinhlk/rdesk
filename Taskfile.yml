@@ -114,11 +114,25 @@ tasks:
       - set -a && . ../.env && set +a && go run ./cmd/server {{.CLI_ARGS | default "serve"}}
 
   dev:web:
-    desc: Run the viewer with Vite
+    desc: Run the viewer with Vite on http://localhost:5173 (proxies /v1, including WebSocket, to :8080)
     deps: [web:install]
     dir: web
     cmds:
       - pnpm --filter @rdesk/viewer dev
+
+  dev:caddy:
+    desc: Build the viewer and serve it with Caddy on http://localhost:8088, proxying /v1 to the server on the host
+    deps: [web:install]
+    cmds:
+      - pnpm -C web --filter @rdesk/viewer build
+      - >-
+        docker run --rm --name rdesk-dev-caddy -p 127.0.0.1:8088:8088
+        --add-host host.docker.internal:host-gateway
+        -e RDESK_UPSTREAM=host.docker.internal:8080
+        -e RDESK_PUBLIC_URL=${RDESK_PUBLIC_URL:-http://localhost:8080}
+        -v "$PWD/deploy/Caddyfile.dev:/etc/caddy/Caddyfile:ro"
+        -v "$PWD/web/apps/viewer/dist:/srv:ro"
+        caddy:2-alpine
 
   # --- server -----------------------------------------------------------------
 
@@ -169,6 +183,13 @@ tasks:
     dir: web
     cmds:
       - pnpm test
+
+  web:e2e:
+    desc: Browser tests (Playwright) against task e2e:up on http://localhost:8088
+    deps: [web:install]
+    dir: web
+    cmds:
+      - pnpm e2e {{.CLI_ARGS}}
 
   # --- macOS ------------------------------------------------------------------
 

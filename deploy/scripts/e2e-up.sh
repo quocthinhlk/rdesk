@@ -20,6 +20,10 @@ COMPOSE="docker compose -p rdesk-e2e --env-file .env -f deploy/docker-compose.de
 mkdir -p .e2e
 ROOT=$(pwd)
 
+# The web service (Caddy) serves the built viewer.
+pnpm -C web install --frozen-lockfile >/dev/null
+pnpm -C web --filter @rdesk/viewer build >/dev/null
+
 $COMPOSE up -d --build --wait
 
 # The owner exists after the first run; bootstrap fails harmlessly when it does.
@@ -48,6 +52,7 @@ until curl -fsS "http://127.0.0.1:$DEBUG_PORT/debug/state" 2>/dev/null | grep -q
   sleep 0.1
 done
 echo "fakeagent ONLINE after $(( $(date +%s) - START )) s"
+echo "web:           http://localhost:${E2E_WEB_PORT:-8088}"
 echo "server:        http://localhost:$PORT"
 echo "sign in:       $EMAIL / $PASSWORD / TOTP secret $TOTP_SECRET"
 echo "fakeagent:     http://127.0.0.1:$DEBUG_PORT/debug/state (log: .e2e/fakeagent.log)"
