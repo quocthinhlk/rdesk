@@ -41,27 +41,31 @@ public struct AgentInfo: Sendable, Equatable {
   }
 }
 
-public struct SessionRequestInfo: Sendable, Equatable {
-  public let sessionID: String
-  public let viewerUserAgent: String
-}
-
-/// Callbacks of the connection. They run on the connection's actor: keep them short.
+/// Callbacks of the connection. They run in the order frames arrive: keep them short.
 public struct AgentHandlers: Sendable {
   public var status: @Sendable (ConnectionStatus) -> Void
-  /// Decides on a session request. Sessions arrive with capture and WebRTC (stage 3); until then the
-  /// handler explains why the agent declines.
-  public var sessionRequest: @Sendable (SessionRequestInfo) async -> Rdesk_V1_SessionRejectReason
+  /// Decides on a session request: nil accepts, a reason declines.
+  public var sessionRequest: @Sendable (SessionRequestInfo) async -> Rdesk_V1_SessionRejectReason?
+  /// Called once SessionAccept went out; the offer may follow.
+  public var sessionAccepted: @Sendable (SessionRequestInfo) async -> Void
+  public var signal: @Sendable (Rdesk_V1_Signal) async -> Void
+  public var sessionEnd: @Sendable (Rdesk_V1_SessionEnd) async -> Void
   /// Diagnostics without secrets: no token, nonce, signature or frame content.
   public var log: @Sendable (String) -> Void
 
   public init(
     status: @escaping @Sendable (ConnectionStatus) -> Void,
-    sessionRequest: @escaping @Sendable (SessionRequestInfo) async -> Rdesk_V1_SessionRejectReason,
+    sessionRequest: @escaping @Sendable (SessionRequestInfo) async -> Rdesk_V1_SessionRejectReason?,
+    sessionAccepted: @escaping @Sendable (SessionRequestInfo) async -> Void = { _ in },
+    signal: @escaping @Sendable (Rdesk_V1_Signal) async -> Void = { _ in },
+    sessionEnd: @escaping @Sendable (Rdesk_V1_SessionEnd) async -> Void = { _ in },
     log: @escaping @Sendable (String) -> Void = { _ in }
   ) {
     self.status = status
     self.sessionRequest = sessionRequest
+    self.sessionAccepted = sessionAccepted
+    self.signal = signal
+    self.sessionEnd = sessionEnd
     self.log = log
   }
 }
@@ -156,6 +160,18 @@ public actor AgentConnection {
       start()
     } else {
       waitTask?.cancel()
+    }
+  }
+
+  /// Sends a session frame (signal, SessionConnected, SessionEnd) when online. Returns false otherwise:
+  /// the session then recovers through the viewer's ICE restart or the server's timeouts.
+  public func sendSession(_ payload: Rdesk_V1_AgentFrame.OneOf_Payload) async -> Bool {
+    guard case .online = status, let ws = socket else { return false }
+    do {
+      try await send(payload, on: ws)
+      return true
+    } catch {
+      return false
     }
   }
 
@@ -339,17 +355,25 @@ public actor AgentConnection {
     case .revoked?:
       return true
     case .sessionRequest(let request)?:
-      let reason = await handlers.sessionRequest(
-        SessionRequestInfo(sessionID: request.sessionID, viewerUserAgent: request.viewerUserAgent))
-      try await send(
-        .sessionReject(
-          .with {
-            $0.sessionID = request.sessionID
-            $0.reason = reason
-          }), correlationID: frame.msgID, on: ws)
+      let info = SessionRequestInfo(request)
+      if let reason = await handlers.sessionRequest(info) {
+        try await send(
+          .sessionReject(
+            .with {
+              $0.sessionID = request.sessionID
+              $0.reason = reason
+            }), correlationID: frame.msgID, on: ws)
+      } else {
+        try await send(.sessionAccept(.with { $0.sessionID = request.sessionID }), correlationID: frame.msgID, on: ws)
+        await handlers.sessionAccepted(info)
+      }
+    case .signal(let signal)?:
+      await handlers.signal(signal)
+    case .sessionEnd(let end)?:
+      await handlers.sessionEnd(end)
     case .error(let error)?:
       handlers.log("server error: \(error.code)")
-    case .sessionEnd?, .signal?, .authChallenge?, .authOk?, nil:
+    case .authChallenge?, .authOk?, nil:
       break
     }
     return false

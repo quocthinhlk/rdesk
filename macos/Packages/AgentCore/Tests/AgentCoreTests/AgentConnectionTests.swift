@@ -121,7 +121,13 @@ final class Harness: Sendable {
   let connection: AgentConnection
   static let heartbeat: UInt32 = 7
 
-  init(sleeper: TestSleeper = TestSleeper(blocking: [Double(Harness.heartbeat): 0])) throws {
+  init(
+    sleeper: TestSleeper = TestSleeper(blocking: [Double(Harness.heartbeat): 0]),
+    sessionRequest: @escaping @Sendable (SessionRequestInfo) async -> Rdesk_V1_SessionRejectReason? = { _ in .error },
+    sessionAccepted: @escaping @Sendable (SessionRequestInfo) async -> Void = { _ in },
+    signal: @escaping @Sendable (Rdesk_V1_Signal) async -> Void = { _ in },
+    sessionEnd: @escaping @Sendable (Rdesk_V1_SessionEnd) async -> Void = { _ in }
+  ) throws {
     self.sleeper = sleeper
     let statuses = self.statuses
     let requests = self.sessionRequests
@@ -134,8 +140,8 @@ final class Harness: Sendable {
         status: { status in statuses.update { $0.append(status) } },
         sessionRequest: { info in
           requests.update { $0.append(info) }
-          return .error
-        }),
+          return await sessionRequest(info)
+        }, sessionAccepted: sessionAccepted, signal: signal, sessionEnd: sessionEnd),
       sleeper: sleeper, random: { 0.5 }, now: { Date(timeIntervalSince1970: 1000) })
   }
 
@@ -206,6 +212,41 @@ final class Harness: Sendable {
     #expect(reject.sessionReject.reason == .error)
     #expect(reject.correlationID == 42)
     #expect(h.sessionRequests.get() == [SessionRequestInfo(sessionID: "s-1", viewerUserAgent: "Chrome 143")])
+    await h.connection.stop()
+  }
+
+  @Test func acceptsSessionsAndRoutesTheirFrames() async throws {
+    let accepted = Locked<[String]>([])
+    let routed = Locked<[String]>([])
+    let h = try Harness(
+      sessionRequest: { _ in nil },
+      sessionAccepted: { info in accepted.update { $0.append(info.sessionID) } },
+      signal: { s in routed.update { $0.append("signal:\(s.sessionID)") } },
+      sessionEnd: { e in routed.update { $0.append("end:\(e.sessionID)") } })
+    await h.connection.start()
+    #expect(await h.connection.sendSession(.sessionEnd(.with { $0.sessionID = "early" })) == false)
+    let socket = try await h.authenticate()
+    try await socket.serverSend(
+      .sessionRequest(
+        .with {
+          $0.sessionID = "s-1"
+          $0.iceServers = [.with { $0.urls = ["stun:stun.example.com"] }]
+          $0.requestedPreset = .sharp
+        }), msgID: 9)
+    let accept = try await socket.nextFrame()
+    #expect(accept.sessionAccept.sessionID == "s-1")
+    #expect(accept.correlationID == 9)
+    #expect(await eventually { accepted.get() == ["s-1"] })
+    let info = try #require(h.sessionRequests.get().first)
+    #expect(info.iceServers == [IceServerConfig(urls: ["stun:stun.example.com"])])
+    #expect(info.preset == .sharp)
+
+    try await socket.serverSend(.signal(.with { $0.sessionID = "s-1" }))
+    try await socket.serverSend(.sessionEnd(.with { $0.sessionID = "s-1" }))
+    #expect(await eventually { routed.get() == ["signal:s-1", "end:s-1"] })
+
+    #expect(await h.connection.sendSession(.signal(.with { $0.sessionID = "s-1" })))
+    #expect(try await socket.nextFrame().signal.sessionID == "s-1")
     await h.connection.stop()
   }
 
