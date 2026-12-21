@@ -3,7 +3,12 @@
 set -eu
 cd "$(dirname "$0")/../.."
 if [ -f .e2e/fakeagent.pid ]; then
-  kill "$(cat .e2e/fakeagent.pid)" 2>/dev/null || true
+  PID=$(cat .e2e/fakeagent.pid)
+  kill "$PID" 2>/dev/null || true
+  # Wait for it to exit: a new agent started right after would find the debug port still taken.
+  i=0
+  while kill -0 "$PID" 2>/dev/null && [ "$i" -lt 100 ]; do sleep 0.1; i=$((i + 1)); done
+  kill -9 "$PID" 2>/dev/null || true
   rm -f .e2e/fakeagent.pid
 fi
 if [ -f .env ]; then
