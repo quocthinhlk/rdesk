@@ -3,6 +3,11 @@
 
 RDESK_BUNDLE_ID_PREFIX = io.github.quocthinhlk.rdesk
 MARKETING_VERSION = 0.1.0
+
+// The RDesk server the app suggests; users can change it in Settings. Set yours in Signing.local.xcconfig.
+// "//" starts a comment in xcconfig files, hence "$()" between the slashes.
+RDESK_SERVER_URL = https:/$()/rdesk.example.com
+RDESK_SERVER_URL[config=Debug] = http:/$()/localhost:8080
 CURRENT_PROJECT_VERSION = 1
 
 MACOSX_DEPLOYMENT_TARGET = 14.0

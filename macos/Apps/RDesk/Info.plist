@@ -24,5 +24,7 @@
 	<string>public.app-category.utilities</string>
 	<key>LSUIElement</key>
 	<true/>
+	<key>RDeskServerURL</key>
+	<string>$(RDESK_SERVER_URL)</string>
 </dict>
 </plist>

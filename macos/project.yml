@@ -10,6 +10,14 @@ configFiles:
 packages:
   AgentCore:
     path: Packages/AgentCore
+  RDProto:
+    path: Packages/RDProto
+  DeviceIdentity:
+    path: Packages/DeviceIdentity
+  Transport:
+    path: Packages/Transport
+  Power:
+    path: Packages/Power
 targets:
   RDesk:
     type: application
@@ -17,11 +25,21 @@ targets:
     configFiles:
       Debug: Config/Base.xcconfig
       Release: Config/Base.xcconfig
-    sources: [Apps/RDesk]
+    sources:
+      - path: Apps/RDesk
+      # SMAppService.agent(plistName:) looks for it in Contents/Library/LaunchAgents.
+      - path: LaunchAgents
+        buildPhase:
+          copyFiles:
+            destination: wrapper
+            subpath: Contents/Library/LaunchAgents
     dependencies:
       - package: AgentCore
       - target: RDeskSessionHelper
-        embed: false
+        embed: true
+        codeSign: false
+        copy:
+          destination: executables
     info:
       path: Apps/RDesk/Info.plist
       properties:
@@ -30,6 +48,7 @@ targets:
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         LSUIElement: true
         LSApplicationCategoryType: public.app-category.utilities
+        RDeskServerURL: $(RDESK_SERVER_URL)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(RDESK_BUNDLE_ID_PREFIX).app
@@ -42,16 +61,21 @@ targets:
     sources: [Apps/RDeskSessionHelper]
     dependencies:
       - package: AgentCore
+      - package: RDProto
+      - package: DeviceIdentity
+      - package: Transport
+      - package: Power
     info:
       path: Apps/RDeskSessionHelper/Info.plist
       properties:
+        CFBundleIdentifier: $(PRODUCT_BUNDLE_IDENTIFIER)
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(RDESK_BUNDLE_ID_PREFIX).session-helper
         CREATE_INFOPLIST_SECTION_IN_BINARY: YES
-        # Embedded into the app bundle once it runs as a LaunchAgent.
+        # Built into RDesk.app/Contents/MacOS, where the LaunchAgent plist points (BundleProgram).
         SKIP_INSTALL: YES
 schemes:
   RDesk:

@@ -118,6 +118,8 @@ public struct HelperError: Error, Codable, Sendable, Equatable {
     case alreadyEnrolled
     case keyUnavailable
     case notEnrolled
+    /// The app could not reach the helper over XPC.
+    case helperUnavailable
     case internalError
   }
 

@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Registered by RDesk.app with SMAppService.agent(plistName:). No RunAtLoad and no KeepAlive: launchd
+	     starts the helper when the app connects to its Mach service, and it exits when the app quits. -->
+	<key>Label</key>
+	<string>io.github.quocthinhlk.rdesk.sessionhelper</string>
+	<key>BundleProgram</key>
+	<string>Contents/MacOS/RDeskSessionHelper</string>
+	<key>MachServices</key>
+	<dict>
+		<key>io.github.quocthinhlk.rdesk.sessionhelper</key>
+		<true/>
+	</dict>
+	<key>AssociatedBundleIdentifiers</key>
+	<array>
+		<string>io.github.quocthinhlk.rdesk.app</string>
+	</array>
+	<!-- Capture and input (stage 3) need the user's GUI session. -->
+	<key>LimitLoadToSessionType</key>
+	<string>Aqua</string>
+	<key>ProcessType</key>
+	<string>Interactive</string>
+</dict>
+</plist>

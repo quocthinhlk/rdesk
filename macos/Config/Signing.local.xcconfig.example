@@ -3,3 +3,6 @@
 DEVELOPMENT_TEAM = XXXXXXXXXX
 CODE_SIGN_IDENTITY = Apple Development
 CODE_SIGN_STYLE = Automatic
+
+// The address of your RDesk server, offered to users of this build.
+// RDESK_SERVER_URL = https:/$()/rdesk.example.com

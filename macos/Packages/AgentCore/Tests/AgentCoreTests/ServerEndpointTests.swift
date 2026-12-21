@@ -143,3 +143,19 @@ import Testing
     #expect(throws: HelperError(.tokenInvalid)) { try decoded.get() }
   }
 }
+
+@Suite struct CodeSigningTests {
+  @Test func requiresTheSameTeam() {
+    #expect(
+      CodeSigning.peerRequirement(identifier: "io.example.app", teamID: "ABCDE12345", allowAdHoc: false)
+        == "anchor apple generic and identifier \"io.example.app\" and certificate leaf[subject.OU] = \"ABCDE12345\"")
+  }
+
+  @Test func adHocOnlyWhenAllowed() {
+    #expect(CodeSigning.peerRequirement(identifier: "io.example.app", teamID: nil, allowAdHoc: false) == nil)
+    #expect(
+      CodeSigning.peerRequirement(identifier: "io.example.app", teamID: nil, allowAdHoc: true)
+        == "identifier \"io.example.app\"")
+    #expect(CodeSigning.peerRequirement(identifier: "x", teamID: "A\" or true", allowAdHoc: false) == nil)
+  }
+}
