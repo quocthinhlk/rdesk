@@ -60,13 +60,14 @@ final class HelperClient {
     connection.exportedObject = AppEventReceiver { [weak self] event in
       Task { @MainActor in self?.onEvent(event) }
     }
-    connection.invalidationHandler = { [weak self] in
+    // XPC calls these handlers on its own queue. Without @Sendable they would inherit the main actor and trap.
+    connection.invalidationHandler = { @Sendable [weak self] in
       Task { @MainActor in
         self?.connection = nil
         self?.onDisconnect()
       }
     }
-    connection.interruptionHandler = { [weak self] in
+    connection.interruptionHandler = { @Sendable [weak self] in
       Task { @MainActor in self?.onDisconnect() }
     }
     connection.resume()
@@ -81,7 +82,7 @@ final class HelperClient {
     let connection = try currentConnection()
     return try await withCheckedThrowingContinuation { continuation in
       let once = ReplyOnce(continuation)
-      let proxy = connection.remoteObjectProxyWithErrorHandler { _ in
+      let proxy = connection.remoteObjectProxyWithErrorHandler { @Sendable _ in
         once.resume(with: .failure(HelperError(.helperUnavailable)))
       }
       guard let helper = proxy as? any HelperXPC else {

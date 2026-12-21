@@ -62,6 +62,7 @@ final class AppModel {
   @ObservationIgnored private let log = Logger(subsystem: "io.github.quocthinhlk.rdesk", category: "app")
   @ObservationIgnored private var started = false
   @ObservationIgnored private var reconnectTask: Task<Void, Never>?
+  @ObservationIgnored private var registrationRepaired = false
 
   private static let agent = SMAppService.agent(plistName: HelperService.plistName)
   private static let launchAtLoginConfigured = "launchAtLoginConfigured"
@@ -77,6 +78,7 @@ final class AppModel {
     client.onEvent = { [weak self] event in self?.handle(event) }
     client.onDisconnect = { [weak self] in self?.helperWentAway() }
     registerAgent()
+    watchForUnansweredCall()
     configureLaunchAtLoginOnFirstRun()
     if settings.notifyOnSession { await notifier.requestAuthorization() }
     await refresh()
@@ -97,6 +99,32 @@ final class AppModel {
     agentStatus = agent.status
   }
 
+  /// While launchd keeps failing to start the helper, XPC calls neither return nor fail, so `refresh` would
+  /// wait forever. Unregistering fails the pending call, and `refresh` then tries again.
+  private func watchForUnansweredCall() {
+    Task { [weak self] in
+      try? await Task.sleep(for: .seconds(5))
+      guard let self, !self.helperAvailable else { return }
+      await self.repairRegistration()
+    }
+  }
+
+  /// macOS can keep a registration of an earlier copy of RDesk (moved, rebuilt or signed differently): the
+  /// status is .enabled, yet launchd cannot start the helper. Registering again fixes it; once per launch.
+  private func repairRegistration() async {
+    guard !registrationRepaired, Self.agent.status == .enabled else { return }
+    registrationRepaired = true
+    log.notice("the helper did not answer; registering it again")
+    do {
+      try Self.agent.unregisterNow()
+      // launchd removes the old job asynchronously; registering at once can fail.
+      try await Task.sleep(for: .seconds(1))
+    } catch {
+      log.error("could not unregister the helper: \(String(describing: error), privacy: .public)")
+    }
+    registerAgent()
+  }
+
   func openLoginItemsSettings() {
     SMAppService.openSystemSettingsLoginItems()
   }
@@ -108,6 +136,7 @@ final class AppModel {
       helperAvailable = true
     } catch {
       helperAvailable = false
+      await repairRegistration()
       scheduleReconnect()
     }
   }
@@ -258,4 +287,10 @@ final class AppModel {
     guard helperAvailable else { return }
     _ = try? await client.call(HelperState.self) { $0.shutdown(reply: $1) }
   }
+}
+
+extension SMAppService {
+  /// The synchronous `unregister()`; an async caller would otherwise get the async overload, which sends the
+  /// non-Sendable service off the main actor.
+  fileprivate func unregisterNow() throws { try unregister() }
 }
