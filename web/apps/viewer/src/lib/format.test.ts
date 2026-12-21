@@ -9,11 +9,11 @@ describe('format', () => {
     expect(formatDuration(-5)).toBe('0:00');
   });
 
-  it('formats relative times in Vietnamese', () => {
+  it('formats relative times in English', () => {
     const now = Date.parse('2026-12-19T10:00:00Z');
-    expect(relativeTime(new Date(now - 3_000), now)).toBe('vừa xong');
-    expect(relativeTime(new Date(now - 5 * 60_000), now)).toBe('5 phút trước');
-    expect(relativeTime(new Date(now - 2 * 3600_000), now)).toBe('2 giờ trước');
+    expect(relativeTime(new Date(now - 3_000), now)).toBe('just now');
+    expect(relativeTime(new Date(now - 5 * 60_000), now)).toBe('5 minutes ago');
+    expect(relativeTime(new Date(now - 2 * 3600_000), now)).toBe('2 hours ago');
   });
 
   it('describes user agents', () => {

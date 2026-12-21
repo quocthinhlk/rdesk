@@ -123,6 +123,7 @@ Hạ tầng: Docker Compose · Caddy 2 · PostgreSQL (bản stable hiện hành)
 
 ## 8. Quy ước code
 - Code, comment, tên định danh, commit message viết bằng tiếng Anh. Tài liệu trong docs/ viết bằng tiếng Việt.
+- Mọi chữ hiển thị cho người dùng (web, app Mac, thông báo) viết bằng tiếng Anh; ngày giờ định dạng theo en-US.
 - Commit theo Conventional Commits. Mỗi commit nhỏ và build được.
 - Go: gofmt + golangci-lint; context là tham số đầu tiên; bọc lỗi bằng %w; không panic trong request path;
   lỗi trả về cho client theo RFC 9457 (application/problem+json).

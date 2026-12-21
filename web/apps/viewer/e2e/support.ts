@@ -74,9 +74,9 @@ export async function freshTotp(secret = account.totpSecret, key = 'e2e'): Promi
 
 export async function fillPassword(page: Page, password = account.password, username = account.username) {
   await page.goto('/login');
-  await page.getByLabel('Tên đăng nhập').fill(username);
-  await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
-  await page.getByRole('button', { name: 'Tiếp tục' }).click();
+  await page.getByLabel('Username').fill(username);
+  await page.getByLabel('Password', { exact: true }).fill(password);
+  await page.getByRole('button', { name: 'Continue' }).click();
 }
 
 /** Types a code into the six boxes, one key at a time, like a user. */
@@ -90,7 +90,7 @@ export async function login(page: Page) {
   await expect(page).toHaveURL(/\/login\/totp$/);
   await typeOtp(page, await freshTotp());
   await expect(page).toHaveURL(/\/devices$/);
-  await expect(page.getByRole('heading', { name: 'Thiết bị', exact: true })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible();
 }
 
 // --- screenshots for the report -----------------------------------------------------------------

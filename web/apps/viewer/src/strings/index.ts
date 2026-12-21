@@ -1,7 +1,7 @@
-import { type Strings, vi } from './vi.ts';
+import { en, type Strings } from './en.ts';
 
 export type { Strings };
 
-/** The active locale. Only Vietnamese exists today; add `en.ts` (type Strings) and pick it here. */
-export const locale = 'vi';
-export const t: Strings = vi;
+/** The UI language: every visible string is English. */
+export const locale = 'en-US';
+export const t: Strings = en;

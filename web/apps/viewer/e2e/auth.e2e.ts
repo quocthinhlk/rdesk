@@ -10,14 +10,14 @@ test.describe('auth', () => {
 
     const res = await page.goto('/login');
     expect(res?.headers()['content-security-policy']).toContain("script-src 'self'");
-    await expect(page.getByLabel('Tên đăng nhập')).toBeFocused();
+    await expect(page.getByLabel('Username')).toBeFocused();
     await snap(page, info, 'login');
 
     await fillPassword(page);
     await expect(page).toHaveURL(/\/login\/totp$/);
     // The first box has focus at once; six boxes, each labelled.
     await expect(page.locator('#totp-0')).toBeFocused();
-    await expect(page.getByRole('group', { name: 'Mã xác thực 6 số' }).getByRole('textbox')).toHaveCount(6);
+    await expect(page.getByRole('group', { name: '6-digit verification code' }).getByRole('textbox')).toHaveCount(6);
     await snap(page, info, 'totp');
 
     // Paste the whole code into the first box: it fills every box and submits by itself.
@@ -28,7 +28,7 @@ test.describe('auth', () => {
       el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: data, bubbles: true, cancelable: true }));
     }, code);
     await expect(page).toHaveURL(/\/devices$/);
-    await expect(page.getByRole('heading', { name: 'Thiết bị', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible();
 
     // The session is an HttpOnly cookie: nothing about it is in web storage.
     const storage = await page.evaluate(
@@ -39,16 +39,16 @@ test.describe('auth', () => {
     expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict', path: '/' });
 
     await page.reload();
-    await expect(page.getByRole('heading', { name: 'Thiết bị', exact: true })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Devices', exact: true })).toBeVisible();
     await expect(page).toHaveURL(/\/devices$/);
     expect(cspErrors).toEqual([]);
   });
 
   test('wrong password shows a generic error', async ({ page }) => {
     await fillPassword(page, 'not-the-password');
-    await expect(page.getByRole('alert')).toHaveText('Tên đăng nhập hoặc mật khẩu không đúng.');
+    await expect(page.getByRole('alert')).toHaveText('Incorrect username or password.');
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByLabel('Mật khẩu', { exact: true })).toHaveValue('');
+    await expect(page.getByLabel('Password', { exact: true })).toHaveValue('');
   });
 
   test('wrong TOTP code is rejected, a fresh one works', async ({ page }) => {
@@ -57,7 +57,7 @@ test.describe('auth', () => {
     const good = await freshTotp();
     const bad = good === '000000' ? '111111' : '000000';
     await typeOtp(page, bad);
-    await expect(page.getByRole('alert')).toContainText('Mã không đúng');
+    await expect(page.getByRole('alert')).toContainText('The code is wrong');
     await expect(page.locator('#totp-0')).toHaveValue('');
     await typeOtp(page, good);
     await expect(page).toHaveURL(/\/devices$/);
@@ -65,25 +65,25 @@ test.describe('auth', () => {
 
   test('recovery code link switches to a single field', async ({ page }) => {
     await fillPassword(page);
-    await page.getByRole('button', { name: 'Dùng mã khôi phục' }).click();
-    await expect(page.getByLabel('Mã khôi phục')).toBeFocused();
-    await page.getByLabel('Mã khôi phục').fill('not a code');
-    await page.getByRole('button', { name: 'Xác thực', exact: true }).click();
-    await expect(page.getByRole('alert')).toHaveText('Mã khôi phục không hợp lệ.');
-    await page.getByRole('button', { name: 'Dùng mã từ ứng dụng xác thực' }).click();
+    await page.getByRole('button', { name: 'Use a recovery code' }).click();
+    await expect(page.getByLabel('Recovery code')).toBeFocused();
+    await page.getByLabel('Recovery code').fill('not a code');
+    await page.getByRole('button', { name: 'Verify', exact: true }).click();
+    await expect(page.getByRole('alert')).toHaveText('Invalid recovery code.');
+    await page.getByRole('button', { name: 'Use a code from the authenticator app' }).click();
     await expect(page.locator('#totp-0')).toBeFocused();
   });
 
   test('sign out returns to /login and protects the app again', async ({ page }) => {
     await login(page);
-    // Keyboard only: open the account menu and choose "Đăng xuất".
-    await page.getByRole('button', { name: 'Menu tài khoản' }).focus();
+    // Keyboard only: open the account menu and choose "Sign out".
+    await page.getByRole('button', { name: 'Account menu' }).focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('account-username')).toHaveText(account.username);
-    await page.getByRole('menuitem', { name: 'Đăng xuất' }).focus();
+    await page.getByRole('menuitem', { name: 'Sign out' }).focus();
     await page.keyboard.press('Enter');
     await expect(page).toHaveURL(/\/login$/);
-    await expect(page.getByRole('status').filter({ hasText: 'Bạn đã đăng xuất.' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'You have signed out.' })).toBeVisible();
     expect((await page.context().cookies()).find((c) => c.name === '__Host-rdesk_session')).toBeUndefined();
 
     await page.goto('/devices');
@@ -92,11 +92,11 @@ test.describe('auth', () => {
 
   test('home page welcomes visitors with login and forgot password', async ({ page }) => {
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Chào mừng đến với RDesk' })).toBeVisible();
-    await page.getByRole('link', { name: 'Quên mật khẩu?' }).click();
+    await expect(page.getByRole('heading', { name: 'Welcome to RDesk' })).toBeVisible();
+    await page.getByRole('link', { name: 'Forgot password?' }).click();
     await expect(page).toHaveURL(/\/forgot-password$/);
     await page.goto('/');
-    await page.getByRole('link', { name: 'Đăng nhập' }).click();
+    await page.getByRole('link', { name: 'Sign in' }).click();
     await expect(page).toHaveURL(/\/login$/);
   });
 

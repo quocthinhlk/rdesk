@@ -35,12 +35,12 @@ Muốn dùng lâu dài, hãy chép `RDesk.app` vào `/Applications` rồi mở t
 
 ## 3. Đăng ký Mac
 
-1. Trên web RDesk, vào trang **Token**, tạo token và chọn thời hạn truy cập.
-2. Mở cửa sổ RDesk, dán token, sửa tên Mac nếu cần, rồi bấm **Kiểm tra token**.
-3. Đối chiếu tổ chức, tài khoản (dạng `t***h`) và thời hạn, rồi bấm **Đăng ký Mac này**.
-4. Trạng thái chuyển sang **Trực tuyến**. Trên web, Mac xuất hiện ở trang Thiết bị.
+1. Trên web RDesk, vào trang **Tokens**, tạo token và chọn thời hạn truy cập.
+2. Mở cửa sổ RDesk, dán token, sửa tên Mac nếu cần, rồi bấm **Check token**.
+3. Đối chiếu tổ chức, tài khoản (dạng `t***h`) và thời hạn, rồi bấm **Enroll this Mac**.
+4. Trạng thái chuyển sang **Online**. Trên web, Mac xuất hiện ở trang **Devices**.
 
-Trong mục **Quyền của macOS**, cấp quyền Ghi màn hình và Trợ năng cho `RDeskSessionHelper`. Phiên điều khiển (Đợt 3)
+Trong mục **macOS permissions**, cấp quyền Screen Recording và Accessibility cho `RDeskSessionHelper`. Phiên điều khiển (Đợt 3)
 cần cả hai quyền này.
 
 Khi token hết hạn hoặc bị thu hồi trên web, Mac bị ngắt ngay. App xoá khoá thiết bị, báo cho người dùng và chờ token mới.
@@ -49,11 +49,11 @@ Khi token hết hạn hoặc bị thu hồi trên web, Mac bị ngắt ngay. App
 
 | Cài đặt | Mặc định | Ý nghĩa |
 |---|---|---|
-| Tự khởi động cùng Mac | Bật | Mở RDesk, và cùng với nó là helper, khi đăng nhập. Tắt thì Mac chỉ điều khiển được khi RDesk đang mở. |
-| Mở cửa sổ RDesk khi khởi động | Bật | Khi Mac chưa đăng ký, cửa sổ luôn mở. |
-| Giữ Mac không ngủ | Bật | Chặn ngủ khi rảnh. Màn hình vẫn tắt và khoá được; gập nắp MacBook thì Mac vẫn ngủ (xem [power.md](power.md)). |
-| Thông báo khi có phiên điều khiển | Bật | Hiện thông báo khi có yêu cầu phiên. |
-| Địa chỉ máy chủ | `RDESK_SERVER_URL` | Bản Release chỉ nhận `https`. Đổi máy chủ khi đang đăng ký thì phải huỷ đăng ký. |
+| Launch at login | Bật | Mở RDesk, và cùng với nó là helper, khi đăng nhập. Tắt thì Mac chỉ điều khiển được khi RDesk đang mở. |
+| Open the RDesk window at startup | Bật | Khi Mac chưa đăng ký, cửa sổ luôn mở. |
+| Keep the Mac awake | Bật | Chặn ngủ khi rảnh. Màn hình vẫn tắt và khoá được; gập nắp MacBook thì Mac vẫn ngủ (xem [power.md](power.md)). |
+| Notify me about remote sessions | Bật | Hiện thông báo khi có yêu cầu phiên. |
+| Server address | `RDESK_SERVER_URL` | Bản Release chỉ nhận `https`. Đổi máy chủ khi đang đăng ký thì phải huỷ đăng ký. |
 
 Thoát RDesk cũng dừng helper.
 

@@ -28,16 +28,16 @@ async function setUpTotp(page: Page, key: string): Promise<{ secret: string; cod
   const list = page.getByTestId('recovery-codes').getByRole('listitem');
   await expect(list).toHaveCount(10);
   const codes = await list.allTextContents();
-  await page.getByRole('button', { name: 'Tôi đã lưu mã khôi phục' }).click();
+  await page.getByRole('button', { name: 'I have saved my recovery codes' }).click();
   return { secret, codes };
 }
 
 async function changePassword(page: Page, current: string, next: string) {
   await expect(page).toHaveURL(/\/change-password$/);
-  await page.getByLabel('Mật khẩu hiện tại').fill(current);
-  await page.getByLabel('Mật khẩu mới', { exact: true }).fill(next);
-  await page.getByLabel('Nhập lại mật khẩu mới').fill(next);
-  await page.getByRole('button', { name: 'Đổi mật khẩu' }).click();
+  await page.getByLabel('Current password').fill(current);
+  await page.getByLabel('New password', { exact: true }).fill(next);
+  await page.getByLabel('Repeat the new password').fill(next);
+  await page.getByRole('button', { name: 'Change password' }).click();
 }
 
 async function signInAdmin(browser: Browser): Promise<Page> {
@@ -56,12 +56,12 @@ async function signInAdmin(browser: Browser): Promise<Page> {
     await typeOtp(page, await freshTotp(saved.secret, 'admin'));
   }
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByRole('heading', { name: 'Quản lý người dùng' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Users' })).toBeVisible();
   return page;
 }
 
 async function userAction(admin: Page, username: string, item: string) {
-  await admin.getByRole('button', { name: `Thao tác: ${username}` }).click();
+  await admin.getByRole('button', { name: `Actions: ${username}` }).click();
   await admin.getByRole('menuitem', { name: item }).click();
 }
 
@@ -77,12 +77,12 @@ test('admin creates a user who signs in, manages tokens, recovers the password, 
   await expect(admin).toHaveURL(/\/admin$/);
 
   const username = `u${Date.now().toString(36)}`;
-  await admin.getByLabel('Tên đăng nhập').fill(username);
-  await admin.getByLabel('Mật khẩu tạm').fill('temp-password-1');
-  await admin.getByRole('button', { name: 'Tạo người dùng' }).click();
+  await admin.getByLabel('Username').fill(username);
+  await admin.getByLabel('Temporary password').fill('temp-password-1');
+  await admin.getByRole('button', { name: 'Create user' }).click();
   const row = admin.locator(`[data-testid="user-row"][data-username="${username}"]`);
-  await expect(row).toContainText('Chờ đổi mật khẩu');
-  await expect(row).toContainText('Chưa bật 2FA');
+  await expect(row).toContainText('Must change password');
+  await expect(row).toContainText('2FA not set up');
   await snap(admin, info, 'admin-users');
 
   // The user's first sign-in: TOTP setup, recovery codes, forced password change.
@@ -96,45 +96,45 @@ test('admin creates a user who signs in, manages tokens, recovers the password, 
   await expect(user).toHaveURL(/\/devices$/);
 
   // Tokens: create one that never expires, see it once, revoke it.
-  await user.getByRole('link', { name: 'Token', exact: true }).click();
+  await user.getByRole('link', { name: 'Tokens', exact: true }).click();
   await expect(user).toHaveURL(/\/tokens$/);
-  await user.getByLabel('Ghi chú (tuỳ chọn)').fill('Mac e2e');
-  await user.getByLabel('Thời hạn').selectOption('never');
-  await user.getByRole('button', { name: 'Tạo token' }).click();
+  await user.getByLabel('Note (optional)').fill('Mac e2e');
+  await user.getByLabel('Valid for').selectOption('never');
+  await user.getByRole('button', { name: 'Create token' }).click();
   await expect(user.getByTestId('new-token')).toHaveText(/^rdt_/);
   await snap(user, info, 'token-created');
-  await user.getByRole('button', { name: 'Xong' }).click();
+  await user.getByRole('button', { name: 'Done' }).click();
   const tokenRow = user.getByTestId('token-row').filter({ hasText: 'Mac e2e' });
-  await expect(tokenRow).toContainText('Chưa dùng');
-  await expect(tokenRow).toContainText('Không bao giờ');
-  await tokenRow.getByRole('button', { name: 'Thu hồi' }).click();
-  await user.getByRole('dialog').getByRole('button', { name: 'Thu hồi' }).click();
-  await expect(tokenRow).toContainText('Đã thu hồi');
+  await expect(tokenRow).toContainText('Not used');
+  await expect(tokenRow).toContainText('Never');
+  await tokenRow.getByRole('button', { name: 'Revoke' }).click();
+  await user.getByRole('dialog').getByRole('button', { name: 'Revoke' }).click();
+  await expect(tokenRow).toContainText('Revoked');
   await snap(user, info, 'tokens');
 
   // Forgot password, with one of the recovery codes.
   await user.context().clearCookies();
   await user.goto('/forgot-password');
-  await user.getByLabel('Tên đăng nhập').fill(username);
-  await user.getByLabel('Mã khôi phục').fill(codes[0] ?? '');
-  await user.getByLabel('Mật khẩu mới', { exact: true }).fill('user-password-2');
-  await user.getByLabel('Nhập lại mật khẩu mới').fill('user-password-2');
-  await user.getByRole('button', { name: 'Đặt mật khẩu mới' }).click();
-  await expect(user.getByRole('status')).toContainText('Đã đổi mật khẩu');
+  await user.getByLabel('Username').fill(username);
+  await user.getByLabel('Recovery code').fill(codes[0] ?? '');
+  await user.getByLabel('New password', { exact: true }).fill('user-password-2');
+  await user.getByLabel('Repeat the new password').fill('user-password-2');
+  await user.getByRole('button', { name: 'Set new password' }).click();
+  await expect(user.getByRole('status')).toContainText('Password changed');
   await fillPassword(user, 'user-password-2', username);
   await typeOtp(user, await freshTotp(secret, username));
   await expect(user).toHaveURL(/\/devices$/);
 
   // Lock: the user is signed out and cannot sign in. Unlock, then delete.
-  await userAction(admin, username, 'Khoá tài khoản');
-  await admin.getByRole('dialog').getByRole('button', { name: 'Khoá tài khoản' }).click();
-  await expect(row).toContainText('Đã khoá');
+  await userAction(admin, username, 'Disable account');
+  await admin.getByRole('dialog').getByRole('button', { name: 'Disable account' }).click();
+  await expect(row).toContainText('Disabled');
   await fillPassword(user, 'user-password-2', username);
-  await expect(user.getByRole('alert')).toHaveText('Tên đăng nhập hoặc mật khẩu không đúng.');
-  await userAction(admin, username, 'Mở khoá');
-  await expect(row).not.toContainText('Đã khoá');
+  await expect(user.getByRole('alert')).toHaveText('Incorrect username or password.');
+  await userAction(admin, username, 'Enable');
+  await expect(row).not.toContainText('Disabled');
 
-  await userAction(admin, username, 'Xoá người dùng');
-  await admin.getByRole('dialog').getByRole('button', { name: 'Xoá người dùng' }).click();
+  await userAction(admin, username, 'Delete user');
+  await admin.getByRole('dialog').getByRole('button', { name: 'Delete user' }).click();
   await expect(row).toHaveCount(0);
 });
