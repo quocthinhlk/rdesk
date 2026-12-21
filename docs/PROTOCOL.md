@@ -253,7 +253,7 @@ DataChannel:
 |---|---|---|
 | `input-motion` | unordered, `maxRetransmits=0` | `InputEvent` chỉ chứa `PointerMove` |
 | `input` | ordered, reliable | `InputEvent` các loại còn lại |
-| `cursor` | unordered, `maxRetransmits=0` | `CursorState` |
+| `cursor` | unordered, `maxRetransmits=0` | `CursorState` (Đợt 3 chưa dùng: con trỏ được vẽ sẵn trong video) |
 | `clipboard` | ordered, reliable | `ClipboardMessage` |
 | `file` | ordered, reliable | `FileMessage` |
 | `control` | ordered, reliable | `ControlMessage` |
@@ -261,8 +261,12 @@ DataChannel:
 Quy ước input:
 
 - Tọa độ là số thực trong [0, 1] theo khung video, gốc ở góc trên bên trái.
-- `Wheel.dx/dy` tính bằng pixel CSS.
-- Phím gửi theo W3C `KeyboardEvent.code`; agent tự ánh xạ sang mã phím macOS.
+- `Wheel.dx/dy` tính bằng pixel CSS, giữ nguyên dấu của `WheelEvent` trên trình duyệt (dương = cuộn xuống/sang phải).
+  Viewer đổi `deltaMode` dòng sang pixel (16 px một dòng). Agent đảo dấu khi tạo sự kiện cuộn của macOS.
+- Phím gửi theo W3C `KeyboardEvent.code`; agent tự ánh xạ sang mã phím macOS. Viewer không gửi `KeyboardEvent.key`
+  (agent không cần, và không nên có ký tự gõ đi kèm).
+- Viewer có công tắc Ctrl → Cmd (bật mặc định): đổi `ControlLeft/Right` thành `MetaLeft/Right` và bit Control thành Meta
+  trước khi gửi, để phím tắt quen tay trên Windows chạy đúng trên Mac.
 - `Key.modifiers` là OR của `Modifier` (Shift 1, Control 2, Alt 4, Meta 8, CapsLock 16).
 - Agent bỏ `PointerMove` có `seq` nhỏ hơn cái đã xử lý.
 - Viewer gửi `ReleaseAll` khi tab mất focus, khi ẩn tab và trước khi kết thúc phiên.
@@ -306,7 +310,7 @@ sequenceDiagram
   else người dùng ngắt ngay tại Mac
     A->>S: SessionEnd{AGENT_DISCONNECT}
     S->>V: SessionEnded{AGENT_DISCONNECT}
-  else ICE thất bại
+  else ICE thất bại (peer mất kết nối quá 20 giây mà ICE restart không cứu được)
     A->>S: SessionEnd{ICE_FAILED}
     S->>V: SessionEnded{ICE_FAILED}
   else mất WebSocket quá 30 giây, hoặc quá 12 giờ

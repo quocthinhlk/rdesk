@@ -61,7 +61,7 @@
 
 - Trạng thái phiên trên thẻ thiết bị (`pending` → `connecting` → `active`) chỉ lấy một lần bằng `GET /v1/sessions/{id}` khi phiên xuất hiện; server chưa đẩy thay đổi trạng thái phiên cho viewer không tham gia phiên. Cân nhắc thêm trường vào `DevicePresence` hoặc một message riêng (P11).
 - Server không phân biệt "bị khóa" với "sai mật khẩu" (cố ý, docs/security/auth.md); màn đăng nhập chỉ hiện gợi ý về khóa sau 3 lần sai liên tiếp ở phía trình duyệt (P10).
-- Thêm bản dịch `en.ts` cho `web/apps/viewer/src/strings` (P10).
+- ~~Thêm bản dịch `en.ts`~~ — Đợt 3 chuyển toàn bộ chữ hiển thị sang tiếng Anh.
 - Playwright chưa chạy trong CI: cần job dựng `task e2e:up` (Docker, Go, coturn) rồi `pnpm -C web e2e` (P10, P11).
 - Kiểm tra Edge (`channel: msedge`) trên máy Windows thật; máy dev macOS không có Edge (P10).
 - `.env.example` để `<password>` không có nháy trong `RDESK_DATABASE_URL`; copy nguyên làm `sh` hiểu sai (`. ./.env` lỗi ở `task e2e:up`, `task dev:server`). Nên đổi ví dụ hoặc đọc `.env` an toàn hơn trong script (P10).
@@ -79,4 +79,12 @@
 - Test tự động cho `AgentController` của helper và cho giao diện; hiện mới kiểm bằng client XPC tạm và bằng tay (Đợt 2).
 - Hiện thời gian còn lại của quyền truy cập và nhắc trước khi hết hạn (Đợt 2).
 - Xác minh ADR-0014 trên máy thật: quyền TCC được gắn cho helper chạy bằng launchd, không phải cho app (Đợt 2).
-
+- Clipboard và truyền file giữa trình duyệt và Mac (Đợt 4).
+- Nhiều màn hình: chọn màn hình hoặc chuyển qua lại; Đợt 3 chỉ truyền màn hình chính (Đợt 3).
+- Kênh `cursor`: gửi vị trí và hình con trỏ riêng để trình duyệt vẽ, thay cho con trỏ vẽ sẵn trong video (Đợt 3).
+- Mở khoá Mac từ xa ở Lock Screen: Đợt 3 chỉ đo và báo lại hành vi (Đợt 3).
+- Gõ chuỗi (`TextInput`) và IME (tiếng Việt, tiếng Nhật...): hiện chỉ gửi phím theo `KeyboardEvent.code` (Đợt 3).
+- Test tự động cho phần phiên của helper (`AgentController` + XPC) và cho chỉ báo trên menu bar (Đợt 3).
+- `swift test` của một package có thể giữ danh sách file cũ của AgentCore sau khi thêm file mới; chạy
+  `swift package clean --package-path <package>` nếu gặp "cannot find type" (Đợt 3).
+- Bản Release có hardened runtime: kiểm tra helper nạp được `WebRTC.framework` khi ký Developer ID (Đợt 3).

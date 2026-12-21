@@ -63,6 +63,19 @@ flowchart LR
 
 `RDesk.app` chỉ là giao diện. Mọi việc nặng chạy trong `RDeskSessionHelper`. `AgentCore` chứa logic và chỉ phụ thuộc vào protocol; các package `Capture`, `Media`, `Input`... hiện thực các protocol đó bằng API của hệ thống ([ADR-0003](adr/0003-native-swift-agent.md)).
 
+Trong một phiên (Đợt 3):
+
+| Thành phần | Vai trò |
+|---|---|
+| `AgentCore.SessionCoordinator` (actor) | Nhận yêu cầu phiên, tạo media, gửi offer, xử lý answer/ICE, ICE restart, kết thúc với `ICE_FAILED` sau 20 giây mất kết nối, gửi thống kê mỗi giây và `AgentStatus` |
+| `Capture.ScreenCapturer` | ScreenCaptureKit, chỉ màn hình chính, có vẽ con trỏ; kích thước và fps theo preset |
+| `Media.WebRTCPeer` | libwebrtc M159: 1 track video H.264 (VideoToolbox, không B-frame) sendonly và 6 DataChannel |
+| `Input.MacInputInjector` (actor) | `KeyboardEvent.code` → kVK, chuột và cuộn bằng CGEvent; `releaseAll` khi phiên kết thúc |
+
+`RDesk.app` nhận trạng thái phiên qua XPC. Trong suốt phiên, biểu tượng menu bar chuyển đỏ, menu và cửa sổ hiện
+"Being controlled from …" kèm nút **Disconnect** (CLAUDE.md §7.9). `WebRTC.framework` được nhúng trong
+`RDesk.app/Contents/Frameworks`; helper nạp nó qua `@executable_path/../Frameworks`.
+
 ### Web client
 
 `apps/viewer` là ứng dụng React. Logic phiên nằm trong `packages/session-core`, không phụ thuộc React ([ADR-0008](adr/0008-framework-free-session-core.md)). `packages/api-client` và `packages/proto` chứa code sinh từ contract.

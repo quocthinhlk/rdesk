@@ -20,6 +20,10 @@ Trợ năng và quyền đọc khoá trong Keychain đều gắn với chữ ký
 
 Nếu không có file này, bản build được ký ad hoc. Bản Debug mặc định trỏ tới `http://localhost:8080` (stack dev và e2e).
 
+Với bản ký ad hoc, mỗi lần build lại là một chữ ký mới. macOS coi đó là app khác nên quyền Screen Recording và
+Accessibility mất hiệu lực, dù tên helper vẫn còn bật trong Cài đặt hệ thống. Khi đó, gỡ `RDeskSessionHelper` khỏi
+hai danh sách (nút −) rồi cấp lại. Ký bằng Apple Development thì không gặp chuyện này.
+
 ## 2. Build và chạy
 
 ```
@@ -40,8 +44,16 @@ Muốn dùng lâu dài, hãy chép `RDesk.app` vào `/Applications` rồi mở t
 3. Đối chiếu tổ chức, tài khoản (dạng `t***h`) và thời hạn, rồi bấm **Enroll this Mac**.
 4. Trạng thái chuyển sang **Online**. Trên web, Mac xuất hiện ở trang **Devices**.
 
-Trong mục **macOS permissions**, cấp quyền Screen Recording và Accessibility cho `RDeskSessionHelper`. Phiên điều khiển (Đợt 3)
-cần cả hai quyền này.
+Trong mục **macOS permissions**, cấp quyền Screen Recording và Accessibility cho `RDeskSessionHelper`. Phiên điều khiển
+cần cả hai quyền này. Thiếu quyền nào thì Mac từ chối phiên (`PERMISSIONS_MISSING`), web báo lỗi và Mac hiện thông báo.
+
+## 3a. Khi đang bị điều khiển
+
+- Biểu tượng RDesk trên thanh menu chuyển sang chấm đỏ.
+- Menu và cửa sổ RDesk hiện "Being controlled from <trình duyệt>", thời điểm bắt đầu, kết nối trực tiếp hay qua relay.
+- Bấm **Disconnect** để ngắt ngay. Web nhận lý do "ended on the Mac".
+- Nếu bật thông báo, Mac báo khi phiên bắt đầu và khi phiên kết thúc (trừ khi bạn tự ngắt).
+- Chỉ màn hình chính được truyền đi. Con trỏ được vẽ sẵn trong video.
 
 Khi token hết hạn hoặc bị thu hồi trên web, Mac bị ngắt ngay. App xoá khoá thiết bị, báo cho người dùng và chờ token mới.
 
@@ -52,7 +64,7 @@ Khi token hết hạn hoặc bị thu hồi trên web, Mac bị ngắt ngay. App
 | Launch at login | Bật | Mở RDesk, và cùng với nó là helper, khi đăng nhập. Tắt thì Mac chỉ điều khiển được khi RDesk đang mở. |
 | Open the RDesk window at startup | Bật | Khi Mac chưa đăng ký, cửa sổ luôn mở. |
 | Keep the Mac awake | Bật | Chặn ngủ khi rảnh. Màn hình vẫn tắt và khoá được; gập nắp MacBook thì Mac vẫn ngủ (xem [power.md](power.md)). |
-| Notify me about remote sessions | Bật | Hiện thông báo khi có yêu cầu phiên. |
+| Notify me about remote sessions | Bật | Thông báo khi phiên bắt đầu, khi phiên kết thúc và khi yêu cầu bị từ chối vì thiếu quyền. Chỉ báo đỏ trên thanh menu thì luôn hiện. |
 | Server address | `RDESK_SERVER_URL` | Bản Release chỉ nhận `https`. Đổi máy chủ khi đang đăng ký thì phải huỷ đăng ký. |
 
 Thoát RDesk cũng dừng helper.
