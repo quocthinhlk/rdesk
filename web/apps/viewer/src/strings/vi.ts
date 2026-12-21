@@ -69,6 +69,7 @@ export const vi = {
       unknown: 'Unknown',
     },
     onlineNow: 'Đang trực tuyến',
+    sleepSince: 'Đang ngủ từ',
     lastSeen: (relative: string) => `Nhìn thấy lần cuối ${relative}`,
     neverSeen: 'Chưa từng kết nối',
     pending: 'Chờ duyệt',
@@ -149,6 +150,84 @@ export const vi = {
   },
   time: {
     justNow: 'vừa xong',
+  },
+  settings: {
+    title: 'Cài đặt',
+    qualityPreset: {
+      smooth: 'Mượt',
+      balanced: 'Cân bằng',
+      sharp: 'Nét',
+    },
+    maxFps: {
+      30: '30 FPS',
+      60: '60 FPS',
+    },
+    resolution: {
+      window: 'Theo cửa sổ',
+      original: 'Gốc',
+    },
+    keyboard: {
+      ctrlCmdSwap: 'Ctrl ↔ Cmd',
+      scrollSpeed: 'Tốc độ cuộn',
+      scrollInvert: 'Đảo chiều cuộn',
+      showMacCursor: 'Hiển thị con trỏ Mac',
+      autoClipboardSync: 'Tự động đồng bộ clipboard',
+    },
+    applyNow: 'Áp dụng ngay',
+    hint: 'Cài đặt được lưu và áp dụng ngay khi thay đổi.',
+  },
+  network: {
+    title: 'Chất lượng mạng',
+    signalLevels: {
+      low: 'Thấp',
+      medium: 'Trung bình',
+      high: 'Cao',
+    },
+    quality: {
+      good: 'Tốt',
+      fair: 'Khá',
+      poor: 'Kém',
+    },
+    popover: {
+      rtt: 'RTT',
+      fps: 'FPS',
+      bitrate: 'Bitrate',
+      loss: 'Loss',
+      jitter: 'Jitter',
+      decode: 'Decode',
+      resolution: 'Độ phân giải',
+      path: 'Đường truyền',
+      protocol: 'Giao thức',
+    },
+    poorHint: 'Mạng kém kéo dài quá 10 giây với preset Nét — hãy chuyển sang Mượt.',
+    suggestedToast: 'Mạng đang kém. Nếu muốn mượt hơn, chuyển preset Nét → Mượt.',
+  },
+  agentStatus: {
+    screenLocked: 'Màn hình Mac đang khóa',
+    displayAsleep: 'Đang đánh thức màn hình…',
+    permissionsMissing: 'Thiếu quyền cho RDesk điều khiển Mac: cấp Ghi màn hình và Trợ năng.',
+    secureInput: 'Màn hình bảo vệ đang bật (Secure Input); con trỏ có thể không truyền được.',
+  },
+  files: {
+    transfer: 'Chuyển file',
+    browseMac: 'Duyệt Mac',
+    dropToSend: 'Thả để gửi',
+    progress: 'Tiến độ',
+    speed: 'Tốc độ',
+    eta: 'ETA',
+  },
+  power: {
+    title: 'Nguồn điện',
+    description: 'Tất cả các máy Mac của bạn được quản lý cùng cấu hình nguồn.',
+    currentConfig: 'Cấu hình hiện tại (pmset -g custom):',
+    recommended: 'Khuyến nghị: “Khi cắm sạc: không ngủ; màn hình được phép tắt”.',
+    apply: 'Áp dụng',
+    undo: 'Hoàn tác',
+    notes: [
+      'Không tự thay đổi cấu hình nguồn mà không có xác nhận của bạn.',
+      'Khi bật FileVault, hãy chú ý: thay đổi cấu hình nguồn có thể yêu cầu khởi động lại.',
+      'Gập nắp/điện thoại: macOS sẽ giữ trạng thái SLEEP cho tới khi agent kết nối lại.',
+    ],
   },
 };
 

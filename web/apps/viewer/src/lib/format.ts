@@ -27,6 +27,11 @@ export function formatDateTime(date: Date): string {
   return dateTime.format(date);
 }
 
+/** "HH:mm" for a timestamp (sleep start, etc). */
+export function formatClock(date: Date): string {
+  return new Intl.DateTimeFormat(locale, { hour: '2-digit', minute: '2-digit' }).format(date);
+}
+
 /** Elapsed time as H:MM:SS or M:SS. */
 export function formatDuration(ms: number): string {
   const total = Math.max(0, Math.floor(ms / 1000));

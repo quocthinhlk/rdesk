@@ -343,6 +343,9 @@ sequenceDiagram
 
 ### 2.9 Upload và download có resume
 
+Mỗi transfer được nhận diện bằng một `transfer_id` do bên gửi sinh.
+Trong yêu cầu này, `transfer_id` được tính theo `SHA-256(tên file || kích thước || lastModified)` và viết dưới dạng chuỗi UUID (`xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx`) — giá trị ổn định qua các lần khởi động lại và dùng để quét lại file `.part` để resume.
+
 Upload (từ laptop lên Mac):
 
 ```mermaid
@@ -352,9 +355,10 @@ sequenceDiagram
   V->>A: UploadStart{transfer_id, name, size, dest_dir}
   A->>A: kiểm tra thư mục và dung lượng, tìm file tạm cùng transfer_id
   A->>V: UploadReady{transfer_id, offset}
-  loop từ offset, tối đa 16 chunk chưa được ack
+  loop từ offset
     V->>A: Chunk{transfer_id, offset, data ≤ 60 KiB}
     A->>V: ChunkAck{transfer_id, offset sau chunk}
+    note right of A: gửi ChunkAck ít nhất một lần mỗi 1 MiB đã ghi (có thể gửi thường xuyên hơn)
   end
   V->>A: TransferComplete{transfer_id, sha256}
   alt sha256 khớp
@@ -376,19 +380,38 @@ sequenceDiagram
   A->>V: DirListing{request_id, entries}
   V->>A: DownloadRequest{transfer_id, path, offset: 0}
   A->>V: DownloadStart{transfer_id, name, size}
-  loop tối đa 16 chunk chưa được ack
+  loop
     A->>V: Chunk{transfer_id, offset, data}
     V->>A: ChunkAck{transfer_id, offset sau chunk}
+    note right of V: gửi ChunkAck ít nhất một lần mỗi 1 MiB đã nhận
   end
   A->>V: TransferComplete{transfer_id, sha256}
   Note over V,A: Resume: DownloadRequest cùng transfer_id, offset = số byte đã nhận
 ```
 
-- Cửa sổ 16 chunk (khoảng 960 KiB) giữ cho `bufferedAmount` của DataChannel không phình to.
-- Hai bên có thể gửi `TransferCancel` bất cứ lúc nào. Agent xóa file tạm chưa hoàn tất sau 24 giờ.
+Kiểm soát luồng:
+- `Chunk.data` tối đa 60 KiB (cùng `transfer_id` và `offset` mã hóa dưới 64 KiB).
+- Bên gửi giám sát `bufferedAmount` của DataChannel: tạm dừng khi `> 8 MiB`, chạy tiếp khi `< 2 MiB`. `bufferedAmount` là điều khiển chính; số lượng Chunk chưa ack (ví dụ cửa sổ 16 chunk ≈ 960 KiB) chỉ làm giảm đồng bộ, không làm nghẽn bên gửi.
+- Bên nhận gửi `ChunkAck` ít nhất một lần mỗi 1 MiB dữ liệu đã ghi/nhận.
+
+`transfer_id` và danh sách thư mục:
+- `transfer_id = SHA-256(tên file + kích thước + lastModified)`, ổn định qua các lần reload của trình duyệt.
+- Tệp tạm upload lưu dưới dạng `.<transfer_id>.part` kèm sidecar metadata `.<transfer_id>.part.json` (tên, kích thước, thư mục đích) dùng để khôi phục sau khi helper khởi động lại.
+- Trùng tên file đích: thêm hậu tố ` (1)`, ` (2)`… vào tên trước phần mở rộng.
+- Mac chỉ đọc/ghi trong danh sách thư mục được phép (mặc định: Desktop, Documents, Downloads; cấu hình được trong Cài đặt). Đường dẫn đưa vào `UploadStart.dest_dir` hoặc `DownloadRequest.path` phải nằm trong một thư mục này; chuẩn hóa (absolute, giải symlink, chuẩn hóa `..`); từ chối path traversal `../`, đường dẫn tuyệt đối ngoài danh sách, và symlink thoát ra ngoài (`permission_denied`).
+- Agent xóa file tạm chưa hoàn tất sau 24 giờ.
+
+Lỗi:
 - Mã lỗi `TransferError.code`: `not_found`, `permission_denied`, `no_space`, `exists`, `checksum_mismatch`, `chunk_too_large`, `offset_mismatch`, `internal`.
-- Agent chỉ cho đọc, ghi trong các thư mục được phép; danh sách này được quyết định ở prompt về file.
+- Hai bên có thể gửi `TransferCancel` bất cứ lúc nào.
 - Nội dung file không đi qua server và không được ghi log.
+
+Toàn vẹn dữ liệu:
+- Cả hai phía tính SHA-256 tăng dần khi nhận/ghi chunk (trên web dùng `hash-wasm`).
+- Ở `TransferComplete`, bên gửi kèm `sha256` của toàn bộ tệp; bên nhận so sánh. Trùng nhau → chốt file; khác nhau → `TransferError{code: checksum_mismatch}`, xóa file tạm.
+
+Mất kết nối giữa phiên:
+- Khi DataChannel mở lại (sau ICE restart hoặc viewer join lại phiên), các transfer chưa hoàn tất tự resume: bên gửi gửi lại `UploadStart`/`DownloadRequest` cùng `transfer_id` và offset mới nhất đã ghi được; bên nhận trả `UploadReady{offset}` hoặc `DownloadStart` cùng size để bắt đầu lại từ đúng vị trí.
 
 ### 2.10 Thu hồi thiết bị
 

@@ -2,11 +2,11 @@ import type { ActiveSession } from '@rdesk/api-client';
 import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle } from '@rdesk/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Laptop, LoaderCircle, MonitorPlay } from 'lucide-react';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { errorMessage, isApiError } from '../lib/api.ts';
-import { relativeTime } from '../lib/format.ts';
+import { formatClock, relativeTime } from '../lib/format.ts';
 import { queryClient, queryKeys } from '../lib/query.ts';
 import { useNow } from '../lib/use-now.ts';
 import { t } from '../strings/index.ts';
@@ -56,12 +56,16 @@ export function DeviceCard({ device }: { device: DeviceView }) {
   const reason = blockedReason(device);
   const reasonId = `reason-${device.id}`;
   const platform = t.devices.platform[device.platform] ?? device.platform;
-  const seen =
-    device.presence.state === 'online'
-      ? t.devices.onlineNow
-      : device.presence.lastSeen
-        ? t.devices.lastSeen(relativeTime(device.presence.lastSeen, now))
-        : t.devices.neverSeen;
+  let seen: ReactNode;
+  if (device.presence.state === 'online') {
+    seen = t.devices.onlineNow;
+  } else if (device.presence.state === 'sleep' && device.presence.since) {
+    seen = t.devices.sleepSince(formatClock(device.presence.since));
+  } else if (device.presence.lastSeen) {
+    seen = t.devices.lastSeen(relativeTime(device.presence.lastSeen, now));
+  } else {
+    seen = t.devices.neverSeen;
+  }
 
   return (
     <Card data-testid="device-card" data-device-id={device.id} aria-labelledby={`name-${device.id}`}>
