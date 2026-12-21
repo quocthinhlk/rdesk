@@ -1,0 +1,85 @@
+# Production services, behind the host's nginx. Settings come from /opt/rdesk/.env.
+#   docker compose --env-file .env -f deploy/docker-compose.prod.yml up -d --build --wait
+name: rdesk
+
+x-server-env: &server-env
+  RDESK_ENV: prod
+  RDESK_LOG_LEVEL: ${RDESK_LOG_LEVEL:-info}
+  RDESK_PUBLIC_URL: ${RDESK_PUBLIC_URL:?set in .env}
+  RDESK_DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}?sslmode=disable
+  RDESK_DATA_KEY: ${RDESK_DATA_KEY:?set in .env}
+  # nginx on the host reaches the container through the bridge gateway.
+  RDESK_TRUSTED_PROXIES: 172.31.250.1
+  RDESK_TURN_SECRET: ${RDESK_TURN_SECRET:-}
+  RDESK_TURN_URLS: ${RDESK_TURN_URLS:-}
+  RDESK_STUN_URLS: ${RDESK_STUN_URLS:-}
+
+services:
+  postgres:
+    image: postgres:19-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?set in .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set in .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 5s
+
+  migrate:
+    image: rdesk-server:prod
+    build:
+      context: ../server
+      args:
+        VERSION: ${RDESK_VERSION:-prod}
+    command: ["migrate", "up"]
+    environment: *server-env
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  server:
+    image: rdesk-server:prod
+    command: ["serve", "--role=all"]
+    restart: unless-stopped
+    stop_grace_period: 20s
+    environment: *server-env
+    ports:
+      - "127.0.0.1:${RDESK_HTTP_PORT:-8090}:8080"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  coturn:
+    image: coturn/coturn:4.19.2
+    restart: unless-stopped
+    network_mode: host
+    # The Let's Encrypt private key is readable by root only.
+    user: "0:0"
+    entrypoint: ["/etc/coturn/entrypoint.sh"]
+    environment:
+      TURN_DOMAIN: ${TURN_DOMAIN:?set in .env}
+      TURN_SECRET: ${RDESK_TURN_SECRET:?set in .env}
+      VPS_IP: ${VPS_IP:?set in .env}
+    volumes:
+      - ./coturn/turnserver.conf:/etc/coturn/turnserver.conf:ro
+      - ./coturn/entrypoint.sh:/etc/coturn/entrypoint.sh:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro
+    tmpfs:
+      - /run/coturn
+
+networks:
+  default:
+    ipam:
+      config:
+        - subnet: 172.31.250.0/24
+          gateway: 172.31.250.1
+
+volumes:
+  pgdata:

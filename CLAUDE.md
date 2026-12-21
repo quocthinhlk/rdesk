@@ -19,7 +19,7 @@ Tuy vậy, mọi thiết kế phải giữ được đường mở rộng thành
      | HTTPS: REST /v1 · WSS /v1/viewer/ws · WebRTC (P2P hoặc TURN)
      v
   VPS Ubuntu 4GB (Docker Compose)
-     Caddy (TLS) -> server Go (--role=all: REST API + Gateway WS + CLI admin)
+     nginx (TLS, ADR-0018) -> server Go (--role=all: REST API + Gateway WS + CLI admin)
      PostgreSQL · coturn (STUN/TURN, credential HMAC ngắn hạn)
      ^
      | WSS /v1/agent/ws — agent chủ động kết nối ra (outbound), xác thực bằng chữ ký P-256
@@ -50,7 +50,7 @@ macOS: Swift 6 (strict concurrency) · SwiftUI + AppKit · macOS 14 trở lên, 
   · VideoToolbox H.264 · CGEvent · NSPasteboard · CryptoKit (SecureEnclave.P256) · Keychain · SMAppService
   · NSXPCConnection · os.Logger · swift-protobuf · swift-format
 
-Hạ tầng: Docker Compose · Caddy 2 · PostgreSQL (bản stable hiện hành) · coturn · GitHub Actions · go-task (Taskfile) · buf
+Hạ tầng: Docker Compose · nginx (production, ADR-0018) · Caddy 2 (dev) · PostgreSQL (bản stable hiện hành) · coturn · GitHub Actions · go-task (Taskfile) · buf
 
 ## 4. Cấu trúc repo
 ```
@@ -72,7 +72,7 @@ Hạ tầng: Docker Compose · Caddy 2 · PostgreSQL (bản stable hiện hành)
   project.yml (XcodeGen)  Config/*.xcconfig
   Apps/RDesk  Apps/RDeskSessionHelper
   Packages/RDProto AgentCore Transport DeviceIdentity Capture Media Input Clipboard Files Power Actions RDTesting
-/deploy/                   docker-compose.dev.yml, docker-compose.prod.yml, Caddyfile, turnserver.conf, scripts/
+/deploy/                   docker-compose.dev.yml, docker-compose.prod.yml, Caddyfile.dev, nginx/, coturn/, scripts/
 /docs/                     ARCHITECTURE.md, PROTOCOL.md, PROGRESS.md, BACKLOG.md, adr/, poc/, ops/, security/, testing/
 /spikes/                   code PoC, không dùng cho production
 ```

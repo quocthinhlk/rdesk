@@ -21,3 +21,4 @@ Mỗi ADR gồm ba phần: Bối cảnh, Quyết định, Hệ quả. Muốn đ�
 | [0015](0015-accounts-platform-admin.md) | Username, mỗi người một organization, quản trị viên và trang /admin | Chấp nhận |
 | [0016](0016-token-bounds-device-access.md) | Hạn token là hạn truy cập của Mac, 1 token = 1 Mac | Chấp nhận |
 | [0017](0017-macos-agent-process-model.md) | App Mac: helper LaunchAgent theo yêu cầu, XPC có kiểm chữ ký, khoá ở login keychain | Chấp nhận |
+| [0018](0018-nginx-production-proxy.md) | nginx của máy chủ làm reverse proxy ở production | Chấp nhận |
