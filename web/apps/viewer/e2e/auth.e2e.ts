@@ -31,7 +31,9 @@ test.describe('auth', () => {
     await expect(page.getByRole('heading', { name: 'Thiết bị' })).toBeVisible();
 
     // The session is an HttpOnly cookie: nothing about it is in web storage.
-    const storage = await page.evaluate(() => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }));
+    const storage = await page.evaluate(
+      () => JSON.stringify({ ...localStorage }) + JSON.stringify({ ...sessionStorage }),
+    );
     expect(storage).not.toMatch(/rds_|session|token/i);
     const cookie = (await page.context().cookies()).find((c) => c.name === '__Host-rdesk_session');
     expect(cookie).toMatchObject({ httpOnly: true, secure: true, sameSite: 'Strict', path: '/' });

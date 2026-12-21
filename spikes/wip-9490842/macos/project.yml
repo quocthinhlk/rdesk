@@ -1,0 +1,106 @@
+name: RDesk
+options:
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+  generateEmptyDirectories: true
+configFiles:
+  Debug: Config/Base.xcconfig
+  Release: Config/Base.xcconfig
+packages:
+  AgentCore:
+    path: Packages/AgentCore
+  DeviceIdentity:
+    path: Packages/DeviceIdentity
+  Transport:
+    path: Packages/Transport
+  Capture:
+    path: Packages/Capture
+  Media:
+    path: Packages/Media
+  Input:
+    path: Packages/Input
+  Clipboard:
+    path: Packages/Clipboard
+  Files:
+    path: Packages/Files
+  Power:
+    path: Packages/Power
+  Actions:
+    path: Packages/Actions
+  RDTesting:
+    path: Packages/RDTesting
+targets:
+  RDesk:
+    type: application
+    platform: macOS
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    sources: [Apps/RDesk]
+    dependencies:
+      - package: AgentCore
+      - package: DeviceIdentity
+      - package: Transport
+      - package: Capture
+      - package: Media
+      - package: Input
+      - package: Clipboard
+      - package: Files
+      - package: Power
+      - package: Actions
+      - package: RDTesting
+      - target: RDeskSessionHelper
+        embed: false
+    info:
+      path: Apps/RDesk/Info.plist
+      properties:
+        CFBundleDisplayName: RDesk
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(RDESK_BUNDLE_ID_PREFIX).app
+  RDeskSessionHelper:
+    type: tool
+    platform: macOS
+    configFiles:
+      Debug: Config/Base.xcconfig
+      Release: Config/Base.xcconfig
+    sources: [Apps/RDeskSessionHelper]
+    dependencies:
+      - package: AgentCore
+      - package: DeviceIdentity
+      - package: Transport
+      - package: Capture
+      - package: Media
+      - package: Input
+      - package: Clipboard
+      - package: Files
+      - package: Power
+      - package: Actions
+      - package: RDTesting
+    info:
+      path: Apps/RDeskSessionHelper/Info.plist
+      properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        # LaunchAgent plist will be at Contents/Library/LaunchAgents/<BUNDLE_PREFIX>.sessionhelper.plist.
+        SMAppServicePlistName: $(RDESK_BUNDLE_ID_PREFIX).sessionhelper
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        SKIP_INSTALL: YES
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(RDESK_BUNDLE_ID_PREFIX).sessionhelper
+        CREATE_INFOPLIST_SECTION_IN_BINARY: YES
+        # LaunchAgent plist lands at Contents/Library/LaunchAgents/<BUNDLE_PREFIX>.sessionhelper.plist.
+        # SMAppService.agent(plistName:) registers it at runtime.
+        SKIP_INSTALL: YES
+schemes:
+  RDesk:
+    build:
+      targets:
+        RDesk: all
+        RDeskSessionHelper: all

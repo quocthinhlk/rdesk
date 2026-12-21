@@ -2,7 +2,7 @@ import type { ActiveSession } from '@rdesk/api-client';
 import { Button, Card, CardContent, CardFooter, CardHeader, CardTitle } from '@rdesk/ui';
 import { useMutation } from '@tanstack/react-query';
 import { Laptop, LoaderCircle, MonitorPlay } from 'lucide-react';
-import { useState, type ReactNode } from 'react';
+import { type ReactNode, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'sonner';
 import { errorMessage, isApiError } from '../lib/api.ts';

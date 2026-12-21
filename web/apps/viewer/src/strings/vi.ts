@@ -69,7 +69,7 @@ export const vi = {
       unknown: 'Unknown',
     },
     onlineNow: 'Đang trực tuyến',
-    sleepSince: 'Đang ngủ từ',
+    sleepSince: (clock: string) => `Đang ngủ từ ${clock}`,
     lastSeen: (relative: string) => `Nhìn thấy lần cuối ${relative}`,
     neverSeen: 'Chưa từng kết nối',
     pending: 'Chờ duyệt',

@@ -135,7 +135,10 @@ export async function stopBackgroundAgent() {
 /** Starts the background agent again, as `task e2e:up` left it, so `task e2e:down` can stop it. */
 export function restoreBackgroundAgent() {
   const out = openSync(join(e2eDir, 'fakeagent.log'), 'a');
-  const child = spawn(binary, agentArgs(['--debug-addr', '127.0.0.1:9191']), { detached: true, stdio: ['ignore', out, out] });
+  const child = spawn(binary, agentArgs(['--debug-addr', '127.0.0.1:9191']), {
+    detached: true,
+    stdio: ['ignore', out, out],
+  });
   child.unref();
   if (child.pid) writeFileSync(pidFile, String(child.pid));
 }
