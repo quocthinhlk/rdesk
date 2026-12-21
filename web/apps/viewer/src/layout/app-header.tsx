@@ -61,7 +61,7 @@ export function AppHeader() {
         ];
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-      <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+      <div className={`mx-auto flex h-14 items-center gap-3 px-4 ${sessionRoute ? '' : 'max-w-5xl'}`}>
         {sessionRoute ? (
           <>
             <Button variant="ghost" size="icon" asChild>

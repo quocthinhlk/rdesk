@@ -1,5 +1,6 @@
 import type { ActiveSession, SessionGrant } from '@rdesk/api-client';
 import { api, isApiError } from '../lib/api.ts';
+import { rememberGrant } from '../session/grant-store.ts';
 
 export type ConnectResult =
   { kind: 'granted'; grant: SessionGrant } | { kind: 'busy'; holder: ActiveSession | null } | { kind: 'unavailable' };
@@ -9,6 +10,7 @@ export async function createSession(deviceId: string): Promise<ConnectResult> {
   try {
     const { data } = await api.POST('/v1/devices/{id}/sessions', { params: { path: { id: deviceId } } });
     if (!data) throw new Error('empty session grant');
+    rememberGrant(data);
     return { kind: 'granted', grant: data };
   } catch (err) {
     if (isApiError(err, 'session_active')) {
@@ -27,6 +29,7 @@ export async function takeoverSession(deviceId: string, totpCode: string): Promi
     body: { totp_code: totpCode },
   });
   if (!data) throw new Error('empty session grant');
+  rememberGrant(data);
   return data;
 }
 

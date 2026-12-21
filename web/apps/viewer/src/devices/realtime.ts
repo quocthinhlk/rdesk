@@ -54,6 +54,9 @@ export function useRealtimeDevices() {
           setNotice('expired');
           signedOut();
         }
+        // 4409 on the viewer socket means this tab's session was taken over; the device list
+        // still needs live presence, so connect again.
+        if (reason === 'replaced') conn.connect();
       }),
     ];
     conn.subscribeDevices();

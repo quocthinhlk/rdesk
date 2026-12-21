@@ -1,8 +1,10 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
+  agentEvents,
   deviceId,
   FakeAgent,
   freshTotp,
+  lastAgentEventSeq,
   login,
   presenceTimeoutS,
   restoreBackgroundAgent,
@@ -49,6 +51,62 @@ test.describe('devices', () => {
     await snap(page, info, 'devices-online');
   });
 
+  test('controls the Mac: video, mouse, keys with Ctrl → Cmd, quality, disconnect', async ({ page }, info) => {
+    await login(page);
+    await expect(badge(page)).toHaveAttribute('data-state', 'online');
+    await card(page).getByRole('button', { name: 'Connect', exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/devices/${id}/session/[0-9a-f-]{36}$`));
+
+    // The fake agent's test pattern is 1280x800 H.264.
+    await expect(page.getByTestId('session-state')).toHaveText('Connected', { timeout: 15_000 });
+    await page.waitForFunction(
+      () => (document.querySelector('[data-testid="remote-video"]') as HTMLVideoElement | null)?.videoWidth === 1280,
+      undefined,
+      { timeout: 15_000 },
+    );
+    await expect(page.getByTestId('session-overlay')).toHaveCount(0);
+    await expect(page.getByTestId('session-stats')).toHaveText('1280×800 · 30 fps', { timeout: 5000 });
+    await snap(page, info, 'session-connected');
+
+    const since = await lastAgentEventSeq();
+    const screen = page.getByTestId('remote-screen');
+    const box = await screen.boundingBox();
+    if (!box) throw new Error('remote screen has no box');
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.keyboard.press('Control+KeyC');
+
+    const input = () => agentEvents('input', since);
+    await expect.poll(async () => (await input()).some((e) => e.name === 'input-motion')).toBe(true);
+    await expect
+      .poll(async () => (await input()).filter((e) => e.data?.pointerButton).map((e) => e.data?.pointerButton))
+      .toEqual([
+        expect.objectContaining({ button: 'POINTER_BUTTON_TYPE_LEFT', down: true, clickCount: 1 }),
+        expect.objectContaining({ button: 'POINTER_BUTTON_TYPE_LEFT', clickCount: 1 }),
+      ]);
+    // Ctrl on this keyboard arrives as Cmd (Meta) on the Mac; key text is never sent.
+    await expect
+      .poll(async () => (await input()).filter((e) => e.data?.key).map((e) => e.data?.key))
+      .toEqual([
+        expect.objectContaining({ code: 'MetaLeft', down: true, modifiers: 8 }),
+        expect.objectContaining({ code: 'KeyC', down: true, modifiers: 8 }),
+        expect.objectContaining({ code: 'KeyC', modifiers: 8 }),
+        expect.objectContaining({ code: 'MetaLeft' }),
+      ]);
+    expect((await input()).every((e) => !(e.data?.key as { key?: string } | undefined)?.key)).toBe(true);
+
+    await page.getByLabel('Quality').selectOption('sharp');
+    await expect
+      .poll(async () => (await agentEvents('control', since)).map((e) => e.data?.preset))
+      .toContain('QUALITY_PRESET_SHARP');
+
+    await page.getByRole('button', { name: 'Disconnect' }).click();
+    await expect(page).toHaveURL(/\/devices$/);
+    await expect(card(page).getByTestId('session-panel')).toHaveCount(0);
+    await expect.poll(async () => (await agentEvents('session', since)).some((e) => e.name === 'closed')).toBe(true);
+  });
+
   test('connect, 409 in a second browser, takeover, disconnect', async ({ page, browser }, info) => {
     await login(page);
     await expect(badge(page)).toHaveAttribute('data-state', 'online');
@@ -66,7 +124,7 @@ test.describe('devices', () => {
     await card(page).getByRole('button', { name: 'Connect', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/devices/${id}/session/[0-9a-f-]{36}$`));
     const first = page.url().split('/').at(-1);
-    await expect(page.getByTestId('session-placeholder')).toBeVisible();
+    await expect(page.getByTestId('session-state')).toHaveText('Connected', { timeout: 15_000 });
     await expect(page.getByRole('banner')).toContainText('fakeagent');
 
     // Browser B sees the session through presence, with a running clock.
@@ -91,12 +149,12 @@ test.describe('devices', () => {
     const second = pageB.url().split('/').at(-1);
     expect(second).not.toBe(first);
 
-    // Browser A learns that its session is over.
-    await expect(page.getByTestId('session-placeholder')).toHaveText('The session has ended.');
+    // Browser A learns that its session is over, and why.
+    await expect(page.getByTestId('session-ended')).toHaveText('The session was taken over from another browser.');
+    await expect(pageB.getByTestId('session-state')).toHaveText('Connected', { timeout: 15_000 });
 
-    // Disconnect from the device list ends the session for everyone.
+    // Leaving the control screen ends the session.
     await pageB.getByRole('link', { name: 'Back to devices' }).first().click();
-    await card(pageB).getByRole('button', { name: 'Disconnect' }).click();
     await expect(card(pageB).getByTestId('session-panel')).toHaveCount(0);
     await page.goto('/devices');
     await expect(card(page).getByTestId('session-panel')).toHaveCount(0);

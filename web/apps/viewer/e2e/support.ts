@@ -134,6 +134,20 @@ function agentArgs(extra: string[]): string[] {
   return ['--server', serverUrl, '--state-dir', join(e2eDir, 'state'), '--sandbox', join(e2eDir, 'sandbox'), ...extra];
 }
 
+/** One entry of the fake agent's event log (GET /debug/events); `data` is protojson or plain JSON. */
+export type AgentEvent = { seq: number; kind: string; name: string; data?: Record<string, unknown> };
+
+/** Events the fake agent saw after `since`, optionally of one kind (input, control, session…). */
+export async function agentEvents(kind = '', since = 0): Promise<AgentEvent[]> {
+  const res = await fetch(`http://${debugAddr}/debug/events?kind=${kind}&since=${since}`);
+  return (await res.json()) as AgentEvent[];
+}
+
+/** The sequence number of the agent's latest event, to read only what happens next. */
+export async function lastAgentEventSeq(): Promise<number> {
+  return (await agentEvents()).reduce((max, e) => Math.max(max, e.seq), 0);
+}
+
 /** Stops the fake agent that `task e2e:up` started in the background, if it runs. */
 export async function stopBackgroundAgent() {
   if (!existsSync(pidFile)) return;
