@@ -221,6 +221,10 @@ tasks:
     cmds:
       - swift test --package-path macos/Packages/AgentCore
       - swift test --package-path macos/Packages/RDProto
+      - swift test --package-path macos/Packages/DeviceIdentity
+      # Offline tests; with RDESK_LIVE_SERVER set (after task e2e:up) it also runs against the server.
+      - swift test --package-path macos/Packages/Transport
+      - swift test --package-path macos/Packages/Power
 
   mac:lint:
     dir: macos
