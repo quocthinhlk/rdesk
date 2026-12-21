@@ -108,6 +108,7 @@ Hạ tầng: Docker Compose · Caddy 2 · PostgreSQL (bản stable hiện hành)
 
 ## 7. Bất biến bảo mật (KHÔNG được vi phạm)
 1. Bắt buộc HTTPS/WSS. Cookie __Host-rdesk_session: HttpOnly, Secure, SameSite=Strict, Path=/.
+   Ngoại lệ duy nhất: bản Debug của app Mac được nối http/ws tới localhost để thử với stack dev (ADR-0017).
 2. Đăng nhập = mật khẩu (Argon2id) + TOTP bắt buộc. Chiếm phiên (takeover) phải nhập lại TOTP.
 3. KHÔNG BAO GIỜ log: phím gõ, nội dung clipboard, nội dung file, mật khẩu, token, TOTP secret.
    Nếu cần log token thì chỉ log tiền tố 6 ký tự.

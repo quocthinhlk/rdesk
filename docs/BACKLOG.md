@@ -70,3 +70,13 @@
 - Cho người dùng tự đặt lại TOTP và tạo lại mã khôi phục khi còn đăng nhập (hiện chỉ admin đặt lại được) (Đợt 1).
 - e2e: `restoreBackgroundAgent` ở `afterAll` của `devices.e2e.ts` chạy cả khi `beforeAll` lỗi trước khi dừng agent nền, sinh agent trùng (Đợt 1).
 - e2e: dữ liệu giữ giữa các lần chạy (`--keep-data`) làm danh sách thiết bị fakeagent cũ dài dần; cân nhắc thu hồi thiết bị cũ khi `e2e:up` (Đợt 1).
+
+## App Mac
+
+- Ký Developer ID, notarize và đóng gói DMG để người khác tải về; hiện chỉ tự build và ký Apple Development (Đợt 2, ADR-0017).
+- Dùng data-protection keychain (cần entitlement `keychain-access-groups` và provisioning profile) thay cho login keychain (Đợt 2, ADR-0017).
+- Gửi `SCREEN_LOCKED` và `SCREEN_UNLOCKED` (proto đã có) khi màn hình khoá hoặc mở khoá (Đợt 2).
+- Test tự động cho `AgentController` của helper và cho giao diện; hiện mới kiểm bằng client XPC tạm và bằng tay (Đợt 2).
+- Hiện thời gian còn lại của quyền truy cập và nhắc trước khi hết hạn (Đợt 2).
+- Xác minh ADR-0014 trên máy thật: quyền TCC được gắn cho helper chạy bằng launchd, không phải cho app (Đợt 2).
+

@@ -18,7 +18,7 @@ Tên của các prompt chưa nhận để trống, sẽ điền khi có.
 | P10 | Web client: khung, gói dùng chung (ui, api-client), đăng nhập + TOTP | Chờ CI (đã pass lint, tsc, Vitest, Playwright trên máy dev) | 2026-12-19 | |
 | P11 | Màn hình thiết bị: ViewerConnection, store presence, Connect/Disconnect, takeover | Chờ CI (đã pass lint, tsc, Vitest, Playwright trên máy dev) | 2026-12-19 | |
 | A1 | Đợt 1: tài khoản theo username, `/admin`, cài TOTP lần đầu, quên mật khẩu, token trên web có thời hạn (ADR-0015, ADR-0016) | Chờ CI (đã pass `task check` và 15/15 Playwright trên máy dev) | 2026-12-21 | |
-| A2 | Đợt 2: app Mac nhập token, kết nối WSS, cài đặt (tự khởi động, mở cửa sổ, giữ Mac thức, thông báo phiên) | Chưa làm | | |
+| A2 | Đợt 2: app Mac nhập token, kết nối WSS, cài đặt (tự khởi động, mở cửa sổ, giữ Mac thức, thông báo phiên) (ADR-0017) | Chờ CI (đã pass `task mac:*`, test thật với server e2e; giao diện cần kiểm trên máy thật) | 2026-12-22 | |
 | A3 | Đợt 3: capture, WebRTC, input trên Mac | Chưa làm | | |
 | P12 | | Chưa làm | | |
 | P13 | | Chưa làm | | |

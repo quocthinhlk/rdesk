@@ -46,7 +46,7 @@ ID (`device_id`, `session_id`, `transfer_id`, `request_id`) là UUID dạng chu�
 | `1009` | Frame lớn hơn 64 KiB | Sửa lỗi phía client; không kết nối lại ngay |
 | `4400` | Frame sai định dạng, sai version, hoặc sai thứ tự (ví dụ gửi `Heartbeat` trước khi xác thực) | Như trên |
 | `4401` | Chưa xác thực: thiếu cookie, chữ ký sai, hết thời gian xác thực | Viewer quay lại trang đăng nhập; agent kết nối lại theo backoff |
-| `4403` | Bị cấm: thiết bị bị thu hồi, Origin không hợp lệ | Agent dừng hẳn và yêu cầu enroll lại; viewer báo lỗi |
+| `4403` | Bị cấm: thiết bị bị thu hồi hoặc hết hạn (có frame `Revoked` trước), thiết bị chưa được duyệt (không có `Revoked`), Origin không hợp lệ | Sau `Revoked`: agent dừng hẳn, xoá khoá và yêu cầu enroll lại. Không có `Revoked`: agent thử lại sau 60 giây. Viewer báo lỗi |
 | `4409` | Bị kết nối mới thay thế: agent cùng `device_id` kết nối lại, hoặc phiên bị takeover | **Không** kết nối lại tự động |
 | `4429` | Vượt giới hạn tần suất | Kết nối lại sau ít nhất 30 giây |
 
