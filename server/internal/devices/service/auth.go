@@ -132,7 +132,12 @@ func (s *Service) Verify(ctx context.Context, deviceID uuid.UUID, nonce, signatu
 	}
 	switch Status(row.Status) {
 	case StatusActive:
-		return Authenticated{Device: toDevice(row)}, nil
+		d := toDevice(row)
+		if d.AccessExpired(s.clock.Now()) {
+			// The token's time is up (ADR-0016): to the agent this is the same as a revoke.
+			return Authenticated{}, ErrDeviceRevoked
+		}
+		return Authenticated{Device: d}, nil
 	case StatusRevoked:
 		return Authenticated{}, ErrDeviceRevoked
 	default:

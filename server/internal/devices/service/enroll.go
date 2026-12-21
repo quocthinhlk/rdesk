@@ -33,9 +33,10 @@ const (
 
 // Preview is what the Mac app shows before it creates a key.
 type Preview struct {
-	OrgName            string
-	AccountEmailMasked string
-	ExpiresAt          *time.Time
+	OrgName       string
+	AccountMasked string
+	// ExpiresAt is when the device's access will end (ADR-0016); nil: never.
+	ExpiresAt *time.Time
 }
 
 // EnrollInput is the enrollment request.
@@ -90,7 +91,7 @@ func (s *Service) PreviewEnrollment(ctx context.Context, token string, meta Requ
 		s.rejected(ctx, row.OrgID, token, reason, "preview", meta)
 		return Preview{}, ErrTokenInvalid
 	}
-	return Preview{OrgName: row.OrgName, AccountEmailMasked: MaskEmail(row.CreatorEmail), ExpiresAt: row.ExpiresAt}, nil
+	return Preview{OrgName: row.OrgName, AccountMasked: MaskUsername(row.CreatorUsername), ExpiresAt: row.ExpiresAt}, nil
 }
 
 // errRefused carries a refusal out of the transaction, which rolls back, so that the audit entry
@@ -141,7 +142,8 @@ func (s *Service) Enroll(ctx context.Context, in EnrollInput, meta RequestMeta) 
 		d, err := q.CreateDevice(ctx, store.CreateDeviceParams{
 			ID: ids.New(), OrgID: t.OrgID, Name: name, Platform: in.Platform, OsVersion: osVersion,
 			AgentVersion: agentVersion, PublicKey: in.PublicKey, KeyAlg: in.KeyAlg, Status: string(status),
-			EnrolledViaTokenID: uuid.NullUUID{UUID: t.ID, Valid: true}, CreatedAt: s.clock.Now(),
+			EnrolledViaTokenID: uuid.NullUUID{UUID: t.ID, Valid: true}, AccessExpiresAt: t.ExpiresAt,
+			CreatedAt: s.clock.Now(),
 		})
 		var pgErr *pgconn.PgError
 		if errors.As(err, &pgErr) && pgErr.Code == "23505" {
@@ -197,6 +199,18 @@ func validateEnrollment(in EnrollInput) (name, osVersion, agentVersion string, e
 		return "", "", "", apperr.Invalid("Device name must not be empty.")
 	}
 	return name, cleanText(in.OSVersion, maxVersionRunes), cleanText(in.AgentVersion, maxVersionRunes), nil
+}
+
+// MaskUsername hides most of a username: "thinh" becomes "t***h", "ab" becomes "a***".
+func MaskUsername(username string) string {
+	r := []rune(username)
+	switch {
+	case len(r) == 0:
+		return "***"
+	case len(r) < 3:
+		return string(r[0]) + "***"
+	}
+	return string(r[0]) + "***" + string(r[len(r)-1])
 }
 
 // MaskEmail hides most of an address: "thinh@gmail.com" becomes "t***@gmail.com". The domain stays,

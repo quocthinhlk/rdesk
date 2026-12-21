@@ -53,6 +53,19 @@ func (q *Queries) CreateOrganization(ctx context.Context, arg CreateOrganization
 	return i, err
 }
 
+const deleteOrganization = `-- name: DeleteOrganization :execrows
+DELETE FROM organizations WHERE id = $1
+`
+
+// Deleting an account deletes the organization it owns, with its devices, tokens and sessions.
+func (q *Queries) DeleteOrganization(ctx context.Context, orgID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteOrganization, orgID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getMembership = `-- name: GetMembership :one
 SELECT m.org_id, m.user_id, m.role, o.name AS org_name
 FROM memberships m
@@ -152,10 +165,16 @@ func (q *Queries) ListMembershipsByUser(ctx context.Context, userID uuid.UUID) (
 }
 
 const listOrganizations = `-- name: ListOrganizations :many
-SELECT id, name, created_at FROM organizations ORDER BY created_at, id LIMIT $1
+SELECT o.id, o.name, o.created_at FROM organizations o
+WHERE NOT EXISTS (
+    SELECT 1 FROM memberships m JOIN users u ON u.id = m.user_id
+    WHERE m.org_id = o.id AND u.is_platform_admin
+)
+ORDER BY o.created_at, o.id LIMIT $1
 `
 
-// CLI only: Phase 1 resolves "the" organization when there is exactly one.
+// CLI only: resolves "the" organization when there is exactly one. The platform administrator's
+// organization (ADR-0015) holds no devices and does not count.
 func (q *Queries) ListOrganizations(ctx context.Context, rowLimit int32) ([]Organization, error) {
 	rows, err := q.db.Query(ctx, listOrganizations, rowLimit)
 	if err != nil {

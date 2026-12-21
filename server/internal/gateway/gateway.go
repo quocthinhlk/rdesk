@@ -235,6 +235,9 @@ func (g *Gateway) sweep(ctx context.Context) {
 			if now.UnixNano() >= ac.authDeadline.Load() {
 				ac.CloseWith(unauthenticated, "authentication timeout")
 			}
+		case ac.accessExpires.Load() != 0 && now.UnixNano() >= ac.accessExpires.Load():
+			// The device's token ran out (ADR-0016): end its session and drop it like a revoke.
+			g.onRevoked(ctx, devicessvc.RevokedEvent{OrgID: ac.org, DeviceID: ac.device})
 		case ac.silentFor() >= g.cfg.PresenceTimeout:
 			// Mark it gone now: the close handshake of a dead peer can take seconds.
 			g.agentFinish(ac) //nolint:contextcheck // shutdown and cleanup run after the contexts ended
@@ -263,7 +266,7 @@ func (g *Gateway) sweep(ctx context.Context) {
 
 func (g *Gateway) revalidate(ctx context.Context, vc *viewerConn) {
 	p, err := g.auth.Authenticate(ctx, vc.token)
-	if err != nil || !p.MFAPassed || p.UserID != vc.principal.UserID || p.OrgID != vc.principal.OrgID {
+	if err != nil || !p.MayUseDevices() || p.UserID != vc.principal.UserID || p.OrgID != vc.principal.OrgID {
 		if errors.Is(err, context.Canceled) {
 			return
 		}

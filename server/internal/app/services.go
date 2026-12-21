@@ -72,6 +72,7 @@ func NewServices(pool identitysvc.DB, clk clock.Clock, dataKey []byte, cfg Servi
 	}
 	events := bus.NewMemory()
 	devices := devicessvc.New(cfg.Devices, pool, clk, audit, events)
+	id.SetOrgDevices(devices)
 	store := presence.NewMemory()
 	tracker := gateway.NewTracker(store, events, clk, cfg.PresenceWindow)
 	remote := remotesvc.New(cfg.Remote, pool, clk, audit, events, devices, tracker, totpConfirmer{id}, m)

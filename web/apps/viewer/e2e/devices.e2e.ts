@@ -35,7 +35,7 @@ test.describe('devices', () => {
   test('presence: OFFLINE when stopped, ONLINE within 5 s of starting', async ({ page }, info) => {
     await login(page);
     await expect(badge(page)).toHaveAttribute('data-state', 'offline', { timeout: (presenceTimeoutS + 5) * 1000 });
-    await expect(card(page).getByRole('button', { name: 'Kết nối' })).toBeDisabled();
+    await expect(card(page).getByRole('button', { name: 'Kết nối', exact: true })).toBeDisabled();
     await expect(card(page).getByTestId('connect-reason')).toContainText('Mac đang ngoại tuyến');
     await expect(card(page).getByTestId('last-seen')).toContainText('Nhìn thấy lần cuối');
     await snap(page, info, 'devices-offline');
@@ -44,7 +44,7 @@ test.describe('devices', () => {
     agent.start();
     await expect(badge(page)).toHaveAttribute('data-state', 'online', { timeout: 5000 });
     info.annotations.push({ type: 'online-after-ms', description: String(Date.now() - started) });
-    await expect(card(page).getByRole('button', { name: 'Kết nối' })).toBeEnabled();
+    await expect(card(page).getByRole('button', { name: 'Kết nối', exact: true })).toBeEnabled();
     await expect(card(page).getByTestId('last-seen')).toHaveText('Đang trực tuyến');
     await snap(page, info, 'devices-online');
   });
@@ -63,7 +63,7 @@ test.describe('devices', () => {
     await waitForFreshTotp();
 
     // Browser A connects.
-    await card(page).getByRole('button', { name: 'Kết nối' }).click();
+    await card(page).getByRole('button', { name: 'Kết nối', exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/devices/${id}/session/[0-9a-f-]{36}$`));
     const first = page.url().split('/').at(-1);
     await expect(page.getByTestId('session-placeholder')).toBeVisible();
@@ -76,7 +76,7 @@ test.describe('devices', () => {
     await snap(pageB, info, 'devices-session');
 
     // Connect from B: 409 session_active opens the dialog with the holder's details.
-    await card(pageB).getByRole('button', { name: 'Kết nối' }).click();
+    await card(pageB).getByRole('button', { name: 'Kết nối', exact: true }).click();
     const dialog = pageB.getByRole('dialog', { name: 'Thiết bị đang trong một phiên khác' });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByTestId('holder-browser')).toHaveText(/Chrome \d+/);
@@ -98,7 +98,7 @@ test.describe('devices', () => {
     await pageB.getByRole('link', { name: 'Về danh sách thiết bị' }).first().click();
     await card(pageB).getByRole('button', { name: 'Ngắt kết nối' }).click();
     await expect(card(pageB).getByTestId('session-panel')).toHaveCount(0);
-    await page.goto('/');
+    await page.goto('/devices');
     await expect(card(page).getByTestId('session-panel')).toHaveCount(0);
     await expect(badge(page)).toHaveAttribute('data-state', 'online');
     await other.close();
@@ -117,7 +117,7 @@ test.describe('devices', () => {
     await expect(badge(page)).toHaveAttribute('data-state', 'online', { timeout: 5000 });
     // The agent reports WILL_SLEEP one second after connecting.
     await expect(badge(page)).toHaveAttribute('data-state', 'sleep', { timeout: 3000 });
-    await expect(card(page).getByRole('button', { name: 'Kết nối' })).toBeDisabled();
+    await expect(card(page).getByRole('button', { name: 'Kết nối', exact: true })).toBeDisabled();
     await expect(card(page).getByTestId('connect-reason')).toContainText('Mac đang ngủ, không thể đánh thức từ xa.');
     await snap(page, info, 'devices-sleep');
 
@@ -159,10 +159,13 @@ test.describe('devices', () => {
 
   test('empty state explains how to add a Mac', async ({ page }, info) => {
     await page.route('**/v1/devices', (route) => route.fulfill({ json: [] }));
+    // No presence either: otherwise the store learns the real devices from the viewer WebSocket.
+    await page.routeWebSocket('**/v1/viewer/ws', () => {});
     await login(page);
     const empty = page.getByTestId('devices-empty');
     await expect(empty).toContainText('Chưa có thiết bị nào');
-    await expect(empty).toContainText('admin token create');
     await snap(page, info, 'devices-empty');
+    await empty.getByRole('link', { name: 'Tạo token' }).click();
+    await expect(page).toHaveURL(/\/tokens$/);
   });
 });

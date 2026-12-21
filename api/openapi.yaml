@@ -21,7 +21,11 @@ security:
   - sessionCookie: []
 tags:
   - name: auth
-    description: Sign-in with password and TOTP, sign-out, current user.
+    description: Sign-in with password and TOTP, sign-out, current user, password changes.
+  - name: tokens
+    description: Access tokens that let one Mac connect until they expire (ADR-0016).
+  - name: admin
+    description: Account management, for the platform administrator only (ADR-0015).
   - name: devices
     description: Enrolled Macs and their presence.
   - name: sessions
@@ -38,10 +42,11 @@ paths:
     post:
       tags: [auth]
       operationId: login
-      summary: Check email and password (first factor)
+      summary: Check username and password (first factor)
       description: |
         On success the server sets `__Host-rdesk_session` to a short-lived session that only allows
-        `POST /v1/auth/totp`. TOTP is always required.
+        the TOTP step: `POST /v1/auth/totp`, or, when `totp_setup_required` is true, the two setup
+        requests under `/v1/auth/totp/setup`. TOTP is always required.
       security: []
       parameters:
         - $ref: "#/components/parameters/XRDeskRequest"
@@ -100,6 +105,341 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "429":
           $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/totp/setup:
+    post:
+      tags: [auth]
+      operationId: beginTotpSetup
+      summary: Start setting up TOTP
+      description: |
+        Requires the session set by `login` for an account without TOTP. Returns a new secret to
+        add to an authenticator app. Calling it again replaces the secret.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      responses:
+        "200":
+          description: The secret to scan.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpSetup"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/totp/setup/confirm:
+    post:
+      tags: [auth]
+      operationId: confirmTotpSetup
+      summary: Finish setting up TOTP and sign in
+      description: |
+        Checks a code from the authenticator app against the secret of `beginTotpSetup`. On success
+        TOTP is on, the session is replaced by one that is fully signed in, and the recovery codes
+        are returned. They are shown once: they are the only way to reset a forgotten password.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/TotpSetupConfirmRequest"
+      responses:
+        "200":
+          description: Signed in.
+          headers:
+            Set-Cookie:
+              $ref: "#/components/headers/SetSessionCookie"
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/TotpSetupResult"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/auth/recover:
+    post:
+      tags: [auth]
+      operationId: recoverPassword
+      summary: Set a new password with a recovery code (forgot password)
+      description: |
+        Uses one recovery code up. Every session of the account is signed out; the user then signs
+        in with the new password and TOTP. A wrong username or code answers `invalid_recovery`.
+      security: []
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RecoverRequest"
+      responses:
+        "204":
+          description: The password is changed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/me/password:
+    post:
+      tags: [auth]
+      operationId: changePassword
+      summary: Change the signed-in user's password
+      description: |
+        Allowed while `must_change_password` is true. Other sessions of the user are signed out.
+        A wrong current password answers 400 with `code` `wrong_password`.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ChangePasswordRequest"
+      responses:
+        "204":
+          description: Changed.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+
+  /v1/tokens:
+    get:
+      tags: [tokens]
+      operationId: listTokens
+      summary: Access tokens of the organization, newest first
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AccessToken"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [tokens]
+      operationId: createToken
+      summary: Create an access token for one Mac
+      description: The token string is returned once; the server keeps only its SHA-256.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateTokenRequest"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreatedToken"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /v1/tokens/{id}:
+    parameters:
+      - $ref: "#/components/parameters/TokenId"
+    delete:
+      tags: [tokens]
+      operationId: revokeToken
+      summary: Revoke a token
+      description: |
+        The Mac that used the token loses access at once: its agent is disconnected with 4403 and
+        its session, if any, ends. Revoking a revoked token succeeds.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      responses:
+        "204":
+          description: Revoked.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/admin/users:
+    get:
+      tags: [admin]
+      operationId: adminListUsers
+      summary: Every account
+      responses:
+        "200":
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AdminUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [admin]
+      operationId: adminCreateUser
+      summary: Create an account with its own organization
+      description: The user must change the password at the first sign-in, then set up TOTP.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminCreateUserRequest"
+      responses:
+        "201":
+          description: Created.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminUser"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "409":
+          $ref: "#/components/responses/Conflict"
+
+  /v1/admin/users/{id}:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    delete:
+      tags: [admin]
+      operationId: adminDeleteUser
+      summary: Delete an account, its organization, tokens and devices
+      description: Its Macs are disconnected first. The platform administrator cannot be deleted.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      responses:
+        "204":
+          description: Deleted.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/admin/users/{id}/password:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      tags: [admin]
+      operationId: adminResetPassword
+      summary: Set a temporary password
+      description: Signs the user out everywhere; the user must change it at the next sign-in.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AdminResetPasswordRequest"
+      responses:
+        "204":
+          description: Done.
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/admin/users/{id}/totp/reset:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      tags: [admin]
+      operationId: adminResetTotp
+      summary: Turn TOTP off so that the user sets it up again
+      description: Removes the secret and the recovery codes and signs the user out everywhere.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/admin/users/{id}/disable:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      tags: [admin]
+      operationId: adminDisableUser
+      summary: Lock an account
+      description: The user cannot sign in and is signed out everywhere. Devices keep their access.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /v1/admin/users/{id}/enable:
+    parameters:
+      - $ref: "#/components/parameters/UserId"
+    post:
+      tags: [admin]
+      operationId: adminEnableUser
+      summary: Unlock an account
+      description: Also clears a lock caused by failed sign-ins.
+      parameters:
+        - $ref: "#/components/parameters/XRDeskRequest"
+      responses:
+        "204":
+          description: Done.
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
 
   /v1/auth/logout:
     post:
@@ -464,6 +804,20 @@ components:
       schema:
         type: string
         format: uuid
+    TokenId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+    UserId:
+      name: id
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
 
   responses:
     BadRequest:
@@ -473,19 +827,25 @@ components:
           schema:
             $ref: "#/components/schemas/Problem"
     Unauthorized:
-      description: "Not signed in, or wrong credentials (`code`: `unauthenticated`, `invalid_credentials`, `totp_invalid`)."
+      description: "Not signed in, or wrong credentials (`code`: `unauthenticated`, `invalid_credentials`, `totp_invalid`, `invalid_recovery`)."
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
     Forbidden:
-      description: "Not allowed (`code`: `forbidden`, `origin_rejected`, `totp_invalid`)."
+      description: "Not allowed (`code`: `forbidden`, `origin_rejected`, `totp_invalid`, `password_change_required`)."
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/Problem"
     NotFound:
       description: "Unknown, or belongs to another organization (`code`: `not_found`)."
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/Problem"
+    Conflict:
+      description: "The request conflicts with the current state (`code` says which: `username_taken`, `totp_already_enabled`, `totp_setup_missing`)."
       content:
         application/problem+json:
           schema:
@@ -541,12 +901,12 @@ components:
 
     LoginRequest:
       type: object
-      required: [email, password]
+      required: [username, password]
       properties:
-        email:
+        username:
           type: string
-          format: email
-          maxLength: 254
+          minLength: 1
+          maxLength: 64
         password:
           type: string
           minLength: 1
@@ -554,11 +914,14 @@ components:
 
     LoginResponse:
       type: object
-      required: [mfa_required]
+      required: [mfa_required, totp_setup_required]
       properties:
         mfa_required:
           type: boolean
           const: true
+        totp_setup_required:
+          description: The account has no TOTP yet; use `/v1/auth/totp/setup` instead of `/v1/auth/totp`.
+          type: boolean
 
     TotpRequest:
       type: object
@@ -569,7 +932,7 @@ components:
 
     SecondFactorCode:
       description: |
-        A 6-digit TOTP code, or one of the 10 single-use recovery codes printed at bootstrap
+        A 6-digit TOTP code, or one of the 10 single-use recovery codes shown when TOTP was set up
         (16 base32 characters, dashes optional, case ignored).
       type: string
       pattern: "^([0-9]{6}|[A-Za-z2-7]{4}(-?[A-Za-z2-7]{4}){3})$"
@@ -578,20 +941,206 @@ components:
       type: string
       pattern: "^[0-9]{6}$"
 
+    RecoveryCode:
+      type: string
+      pattern: "^[A-Za-z2-7]{4}(-?[A-Za-z2-7]{4}){3}$"
+
+    NewPassword:
+      type: string
+      minLength: 8
+      maxLength: 1024
+
+    Username:
+      description: 2 to 64 characters among a-z, 0-9, dot, dash and underscore, starting with a letter or digit. Case is ignored.
+      type: string
+      pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{1,63}$"
+
+    TotpSetup:
+      type: object
+      required: [secret, otpauth_uri, qr_png]
+      properties:
+        secret:
+          description: Base32, for typing into the app by hand.
+          type: string
+        otpauth_uri:
+          type: string
+        qr_png:
+          description: PNG image of the QR code of `otpauth_uri`, base64.
+          type: string
+          contentEncoding: base64
+
+    TotpSetupConfirmRequest:
+      type: object
+      required: [code]
+      properties:
+        code:
+          $ref: "#/components/schemas/TotpCode"
+
+    TotpSetupResult:
+      type: object
+      required: [me, recovery_codes]
+      properties:
+        me:
+          $ref: "#/components/schemas/Me"
+        recovery_codes:
+          type: array
+          items:
+            type: string
+
+    RecoverRequest:
+      type: object
+      required: [username, recovery_code, new_password]
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 64
+        recovery_code:
+          $ref: "#/components/schemas/RecoveryCode"
+        new_password:
+          $ref: "#/components/schemas/NewPassword"
+
+    ChangePasswordRequest:
+      type: object
+      required: [current_password, new_password]
+      properties:
+        current_password:
+          type: string
+          minLength: 1
+          maxLength: 1024
+        new_password:
+          $ref: "#/components/schemas/NewPassword"
+
+    TokenDuration:
+      type: string
+      enum: [1h, 1d, 7d, 30d, 90d, 180d, 1y, never]
+
+    CreateTokenRequest:
+      type: object
+      required: [duration]
+      properties:
+        label:
+          type: string
+          maxLength: 100
+        duration:
+          $ref: "#/components/schemas/TokenDuration"
+
+    AccessToken:
+      type: object
+      required: [id, label, created_at, expires_at, status, device]
+      properties:
+        id:
+          type: string
+          format: uuid
+        label:
+          type: string
+        created_at:
+          type: string
+          format: date-time
+        expires_at:
+          description: When the Mac loses access; null for a token that never expires.
+          type: [string, "null"]
+          format: date-time
+        status:
+          description: "`unused` until a Mac enrolls with it."
+          type: string
+          enum: [unused, active, expired, revoked]
+        device:
+          description: The Mac that used the token, or null.
+          oneOf:
+            - $ref: "#/components/schemas/TokenDevice"
+            - type: "null"
+
+    TokenDevice:
+      type: object
+      required: [id, name]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+
+    CreatedToken:
+      type: object
+      required: [token, info]
+      properties:
+        token:
+          description: Shown once. Typed into the Mac app.
+          type: string
+        info:
+          $ref: "#/components/schemas/AccessToken"
+
+    AdminUser:
+      type: object
+      required: [id, username, email, created_at, last_login_at, disabled, locked, totp_enabled, must_change_password, is_platform_admin]
+      properties:
+        id:
+          type: string
+          format: uuid
+        username:
+          type: string
+        email:
+          type: [string, "null"]
+        created_at:
+          type: string
+          format: date-time
+        last_login_at:
+          type: [string, "null"]
+          format: date-time
+        disabled:
+          type: boolean
+        locked:
+          description: Temporarily locked after failed sign-ins.
+          type: boolean
+        totp_enabled:
+          type: boolean
+        must_change_password:
+          type: boolean
+        is_platform_admin:
+          type: boolean
+
+    AdminCreateUserRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username:
+          $ref: "#/components/schemas/Username"
+        email:
+          type: string
+          format: email
+          maxLength: 254
+        password:
+          $ref: "#/components/schemas/NewPassword"
+
+    AdminResetPasswordRequest:
+      type: object
+      required: [password]
+      properties:
+        password:
+          $ref: "#/components/schemas/NewPassword"
+
     Me:
       type: object
       required: [user, org]
       properties:
         user:
           type: object
-          required: [id, email]
+          required: [id, username, email, is_platform_admin, must_change_password]
           properties:
             id:
               type: string
               format: uuid
-            email:
+            username:
               type: string
-              format: email
+            email:
+              type: [string, "null"]
+            is_platform_admin:
+              description: Platform administrators manage accounts and have no devices.
+              type: boolean
+            must_change_password:
+              description: Only changing the password, /v1/me and logout are allowed until it is done.
+              type: boolean
         org:
           type: object
           required: [id, name]
@@ -604,7 +1153,7 @@ components:
 
     Device:
       type: object
-      required: [id, name, platform, os_version, agent_version, status, presence, active_session]
+      required: [id, name, platform, os_version, agent_version, status, access_expires_at, presence, active_session]
       properties:
         id:
           type: string
@@ -626,6 +1175,10 @@ components:
             Enrollment status. A pending device waits for approval (`admin device approve`);
             a revoked device can no longer connect.
           enum: [pending, active, revoked]
+        access_expires_at:
+          description: When the device's access token expires; null for no limit.
+          type: [string, "null"]
+          format: date-time
         presence:
           $ref: "#/components/schemas/Presence"
         active_session:
@@ -745,15 +1298,16 @@ components:
 
     EnrollmentPreview:
       type: object
-      required: [org_name, account_email_masked, expires_at]
+      required: [org_name, account_masked, expires_at]
       properties:
         org_name:
           type: string
-        account_email_masked:
+        account_masked:
+          description: Username of the token's creator, mostly hidden.
           type: string
-          examples: ["t***@gmail.com"]
+          examples: ["t***h"]
         expires_at:
-          description: Null for a token that never expires.
+          description: When the Mac's access ends; null for a token that never expires.
           type: [string, "null"]
           format: date-time
 

@@ -10,7 +10,7 @@ set -a; . ./.env; set +a
 
 PORT="${RDESK_HTTP_PORT:-8080}"
 DEBUG_PORT="${E2E_DEBUG_PORT:-9191}"
-EMAIL="${E2E_EMAIL:-e2e@rdesk.local}"
+USERNAME="${E2E_USERNAME:-e2e}"
 PASSWORD="${E2E_PASSWORD:-e2e-password-0123456789}"
 # A fixed TOTP secret (RDESK_ENV=dev only) so that a browser or a test can sign in: base32 of 20 bytes.
 TOTP_SECRET="${E2E_TOTP_SECRET:-JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP}"
@@ -29,10 +29,10 @@ $COMPOSE up -d --build --wait
 # The owner exists after the first run; bootstrap fails harmlessly when it does.
 CODE=$(go -C server run ../deploy/scripts/totp.go "$TOTP_SECRET")
 printf '%s\n%s\n%s\n' "$PASSWORD" "$PASSWORD" "$CODE" |
-  $COMPOSE run --rm -T migrate admin bootstrap --email "$EMAIL" --org-name e2e --totp-secret "$TOTP_SECRET" >/dev/null 2>"$ROOT/.e2e/bootstrap.log" ||
+  $COMPOSE run --rm -T migrate admin bootstrap --username "$USERNAME" --org-name e2e --totp-secret "$TOTP_SECRET" >/dev/null 2>"$ROOT/.e2e/bootstrap.log" ||
   grep -q "already exists" .e2e/bootstrap.log || { cat .e2e/bootstrap.log >&2; exit 1; }
 
-TOKEN=$($COMPOSE run --rm -T migrate admin token create 2>/dev/null | tail -n 1)
+TOKEN=$($COMPOSE run --rm -T migrate admin token create --org "$USERNAME" 2>/dev/null | tail -n 1)
 case "$TOKEN" in rdt_*) ;; *) echo "Could not create an enrollment token (got: '$TOKEN')." >&2; exit 1 ;; esac
 
 go -C server build -o ../.e2e/fakeagent ./cmd/fakeagent
@@ -54,5 +54,5 @@ done
 echo "fakeagent ONLINE after $(( $(date +%s) - START )) s"
 echo "web:           http://localhost:${E2E_WEB_PORT:-8088}"
 echo "server:        http://localhost:$PORT"
-echo "sign in:       $EMAIL / $PASSWORD / TOTP secret $TOTP_SECRET"
+echo "sign in:       $USERNAME / $PASSWORD / TOTP secret $TOTP_SECRET"
 echo "fakeagent:     http://127.0.0.1:$DEBUG_PORT/debug/state (log: .e2e/fakeagent.log)"

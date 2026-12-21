@@ -13,24 +13,38 @@ import (
 type Querier interface {
 	// Accepts a TOTP step only once: a code cannot be replayed, nor an older one used after it.
 	AdvanceTOTPStep(ctx context.Context, arg AdvanceTOTPStepParams) (int64, error)
+	// Admin "reset TOTP": the user sets up TOTP again at the next sign-in.
+	ClearTOTP(ctx context.Context, id uuid.UUID) error
 	ConsumeRecoveryCode(ctx context.Context, arg ConsumeRecoveryCodeParams) (int64, error)
 	// Users are identities shared across organizations, so user queries are keyed by user, not org.
 	// Web-session queries take org_id, except the token lookup that runs before the org is known.
 	CreateUser(ctx context.Context, arg CreateUserParams) (User, error)
 	CreateWebSession(ctx context.Context, arg CreateWebSessionParams) error
-	GetUserByEmail(ctx context.Context, email string) (User, error)
+	DeleteUser(ctx context.Context, id uuid.UUID) (int64, error)
 	GetUserByID(ctx context.Context, id uuid.UUID) (User, error)
+	GetUserByUsername(ctx context.Context, username string) (User, error)
 	// The token hash identifies the session before its organization is known.
 	GetWebSessionByTokenHash(ctx context.Context, tokenHash []byte) (GetWebSessionByTokenHashRow, error)
+	HasPlatformAdmin(ctx context.Context) (bool, error)
+	// Platform administration lists accounts across organizations; only platform admins reach it
+	// (ADR-0015). Each account has the organization it owns.
+	ListUsersWithOrg(ctx context.Context) ([]ListUsersWithOrgRow, error)
 	// Counts one failed password or second-factor attempt. On reaching the threshold the account is
 	// locked until @lock_until and the counter restarts. Returns whether the account is now locked.
 	RecordAuthFailure(ctx context.Context, arg RecordAuthFailureParams) (bool, error)
 	RecordLoginSuccess(ctx context.Context, arg RecordLoginSuccessParams) error
+	// Rehash after a parameter change keeps every other column.
+	RehashPassword(ctx context.Context, arg RehashPasswordParams) error
+	// After a password change: sign out everywhere else.
+	RevokeOtherWebSessions(ctx context.Context, arg RevokeOtherWebSessionsParams) (int64, error)
 	// Revokes the user's sessions in every organization (admin "sessions revoke-all").
 	RevokeUserWebSessions(ctx context.Context, arg RevokeUserWebSessionsParams) (int64, error)
 	RevokeWebSession(ctx context.Context, arg RevokeWebSessionParams) (int64, error)
 	SetPassword(ctx context.Context, arg SetPasswordParams) error
+	// Web TOTP setup, step 1: the secret waits here until the user proves the app shows it.
+	SetPendingTOTP(ctx context.Context, arg SetPendingTOTPParams) error
 	SetTOTP(ctx context.Context, arg SetTOTPParams) error
+	SetUserDisabled(ctx context.Context, arg SetUserDisabledParams) (int64, error)
 	TouchWebSession(ctx context.Context, arg TouchWebSessionParams) error
 }
 

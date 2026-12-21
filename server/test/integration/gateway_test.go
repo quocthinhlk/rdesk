@@ -211,7 +211,7 @@ type fixture struct {
 func newFixture(t *testing.T, env ...string) fixture {
 	t.Helper()
 	e := testkit.New(t, env...)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	a, id := enrolled(t, e, u, "Mac")
 	return fixture{e: e, u: u, session: e.SignIn(u), a: a, id: id}
 }
@@ -564,7 +564,7 @@ func TestSignalingIsolatedBetweenOrganizations(t *testing.T) {
 	sendAgent(t, ag, &rdeskv1.AgentFrame{Payload: &rdeskv1.AgentFrame_SessionAccept{SessionAccept: &rdeskv1.SessionAccept{SessionId: sid}}})
 	_, _ = owner.read()
 
-	other := f.e.CreateOrgUser("Other", "b@example.net")
+	other := f.e.CreateOrgUser("Other", "stranger")
 	stranger := dialViewer(t, f.e, f.e.SignIn(other))
 	// The stranger tries to join and to inject a signal into the session of the other organization.
 	stranger.join(sid)

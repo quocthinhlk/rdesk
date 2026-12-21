@@ -10,9 +10,9 @@ import {
   type Theme,
   useTheme,
 } from '@rdesk/ui';
-import { ArrowLeft, LogOut, Monitor, MonitorSmartphone, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, KeyRound, LogOut, Monitor, MonitorSmartphone, Moon, Sun } from 'lucide-react';
 import { useState } from 'react';
-import { Link, useMatch, useNavigate } from 'react-router';
+import { Link, NavLink, useMatch, useNavigate } from 'react-router';
 import { signedOut, useMe } from '../auth/me.ts';
 import { setNotice } from '../auth/notice.ts';
 import { viewerConnection } from '../devices/realtime.ts';
@@ -47,14 +47,25 @@ export function AppHeader() {
     applyTheme(next, true);
   }
 
-  const email = me.data?.user.email ?? '';
+  const username = me.data?.user.username ?? '';
+  const mustChange = me.data?.user.must_change_password ?? true;
+  const isAdmin = me.data?.user.is_platform_admin ?? false;
+  const home = isAdmin ? '/admin' : '/devices';
+  const nav = mustChange
+    ? []
+    : isAdmin
+      ? [{ to: '/admin', label: t.nav.users }]
+      : [
+          { to: '/devices', label: t.nav.devices },
+          { to: '/tokens', label: t.nav.tokens },
+        ];
   return (
     <header className="sticky top-0 z-40 border-b bg-background/80 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
         {sessionRoute ? (
           <>
             <Button variant="ghost" size="icon" asChild>
-              <Link to="/" aria-label={t.header.backToDevices}>
+              <Link to="/devices" aria-label={t.header.backToDevices}>
                 <ArrowLeft aria-hidden />
               </Link>
             </Button>
@@ -63,7 +74,7 @@ export function AppHeader() {
           </>
         ) : (
           <Link
-            to="/"
+            to={home}
             className="flex items-center gap-2 rounded-md font-semibold outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
           >
             <span className="flex size-7 items-center justify-center rounded-md bg-primary text-primary-foreground">
@@ -71,6 +82,21 @@ export function AppHeader() {
             </span>
             {t.appName}
           </Link>
+        )}
+        {!sessionRoute && nav.length > 0 && (
+          <nav className="flex items-center gap-1" aria-label={t.header.accountMenu}>
+            {nav.map((n) => (
+              <NavLink
+                key={n.to}
+                to={n.to}
+                className={({ isActive }) =>
+                  `rounded-md px-3 py-1.5 text-sm transition-colors hover:bg-accent ${isActive ? 'bg-accent font-medium' : 'text-muted-foreground'}`
+                }
+              >
+                {n.label}
+              </NavLink>
+            ))}
+          </nav>
         )}
         <div className="ml-auto">
           <DropdownMenu>
@@ -80,19 +106,23 @@ export function AppHeader() {
                   className="flex size-7 items-center justify-center rounded-full bg-secondary text-xs font-semibold uppercase"
                   aria-hidden
                 >
-                  {email.charAt(0) || '?'}
+                  {username.charAt(0) || '?'}
                 </span>
-                <span className="hidden max-w-48 truncate text-sm text-muted-foreground sm:inline">{email}</span>
+                <span className="hidden max-w-48 truncate text-sm text-muted-foreground sm:inline">{username}</span>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel className="flex flex-col gap-0.5">
                 <span className="text-xs font-normal text-muted-foreground">{t.header.signedInAs}</span>
-                <span className="truncate" data-testid="account-email">
-                  {email}
+                <span className="truncate" data-testid="account-username">
+                  {username}
                 </span>
               </DropdownMenuLabel>
               <DropdownMenuSeparator />
+              <DropdownMenuItem onSelect={() => navigate('/change-password')}>
+                <KeyRound aria-hidden />
+                {t.header.changePassword}
+              </DropdownMenuItem>
               <DropdownMenuItem onSelect={toggleTheme}>
                 {theme === 'dark' ? <Sun aria-hidden /> : <Moon aria-hidden />}
                 {theme === 'dark' ? t.header.themeLight : t.header.themeDark}

@@ -15,7 +15,7 @@ import (
 const approveDevice = `-- name: ApproveDevice :one
 UPDATE devices SET status = 'active'
 WHERE org_id = $1 AND id = $2 AND status = 'pending'
-RETURNING id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at
+RETURNING id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at, access_expires_at
 `
 
 type ApproveDeviceParams struct {
@@ -41,16 +41,17 @@ func (q *Queries) ApproveDevice(ctx context.Context, arg ApproveDeviceParams) (D
 		&i.CreatedAt,
 		&i.LastSeenAt,
 		&i.RevokedAt,
+		&i.AccessExpiresAt,
 	)
 	return i, err
 }
 
 const createDevice = `-- name: CreateDevice :one
 INSERT INTO devices (id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status,
-                     enrolled_via_token_id, created_at)
+                     enrolled_via_token_id, access_expires_at, created_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
-        $10, $11)
-RETURNING id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at
+        $10, $11, $12)
+RETURNING id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at, access_expires_at
 `
 
 type CreateDeviceParams struct {
@@ -64,6 +65,7 @@ type CreateDeviceParams struct {
 	KeyAlg             string
 	Status             string
 	EnrolledViaTokenID uuid.NullUUID
+	AccessExpiresAt    *time.Time
 	CreatedAt          time.Time
 }
 
@@ -79,6 +81,7 @@ func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Dev
 		arg.KeyAlg,
 		arg.Status,
 		arg.EnrolledViaTokenID,
+		arg.AccessExpiresAt,
 		arg.CreatedAt,
 	)
 	var i Device
@@ -96,6 +99,7 @@ func (q *Queries) CreateDevice(ctx context.Context, arg CreateDeviceParams) (Dev
 		&i.CreatedAt,
 		&i.LastSeenAt,
 		&i.RevokedAt,
+		&i.AccessExpiresAt,
 	)
 	return i, err
 }
@@ -153,7 +157,7 @@ func (q *Queries) CreateEnrollmentToken(ctx context.Context, arg CreateEnrollmen
 }
 
 const getDevice = `-- name: GetDevice :one
-SELECT id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at FROM devices WHERE org_id = $1 AND id = $2
+SELECT id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at, access_expires_at FROM devices WHERE org_id = $1 AND id = $2
 `
 
 type GetDeviceParams struct {
@@ -178,12 +182,13 @@ func (q *Queries) GetDevice(ctx context.Context, arg GetDeviceParams) (Device, e
 		&i.CreatedAt,
 		&i.LastSeenAt,
 		&i.RevokedAt,
+		&i.AccessExpiresAt,
 	)
 	return i, err
 }
 
 const getDeviceForAuth = `-- name: GetDeviceForAuth :one
-SELECT id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at FROM devices WHERE id = $1
+SELECT id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at, access_expires_at FROM devices WHERE id = $1
 `
 
 // Agent authentication: the agent only knows its device ID.
@@ -204,6 +209,35 @@ func (q *Queries) GetDeviceForAuth(ctx context.Context, id uuid.UUID) (Device, e
 		&i.CreatedAt,
 		&i.LastSeenAt,
 		&i.RevokedAt,
+		&i.AccessExpiresAt,
+	)
+	return i, err
+}
+
+const getEnrollmentToken = `-- name: GetEnrollmentToken :one
+SELECT id, org_id, token_hash, label, expires_at, max_uses, used_count, require_approval, revoked_at, created_by, created_at FROM enrollment_tokens WHERE org_id = $1 AND id = $2
+`
+
+type GetEnrollmentTokenParams struct {
+	OrgID uuid.UUID
+	ID    uuid.UUID
+}
+
+func (q *Queries) GetEnrollmentToken(ctx context.Context, arg GetEnrollmentTokenParams) (EnrollmentToken, error) {
+	row := q.db.QueryRow(ctx, getEnrollmentToken, arg.OrgID, arg.ID)
+	var i EnrollmentToken
+	err := row.Scan(
+		&i.ID,
+		&i.OrgID,
+		&i.TokenHash,
+		&i.Label,
+		&i.ExpiresAt,
+		&i.MaxUses,
+		&i.UsedCount,
+		&i.RequireApproval,
+		&i.RevokedAt,
+		&i.CreatedBy,
+		&i.CreatedAt,
 	)
 	return i, err
 }
@@ -223,8 +257,32 @@ func (q *Queries) IncrementEnrollmentTokenUse(ctx context.Context, arg Increment
 	return err
 }
 
+const listDeviceIDs = `-- name: ListDeviceIDs :many
+SELECT id FROM devices WHERE org_id = $1
+`
+
+func (q *Queries) ListDeviceIDs(ctx context.Context, orgID uuid.UUID) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listDeviceIDs, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listDevices = `-- name: ListDevices :many
-SELECT id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at FROM devices WHERE org_id = $1 ORDER BY created_at, id
+SELECT id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at, access_expires_at FROM devices WHERE org_id = $1 ORDER BY created_at, id
 `
 
 func (q *Queries) ListDevices(ctx context.Context, orgID uuid.UUID) ([]Device, error) {
@@ -250,6 +308,7 @@ func (q *Queries) ListDevices(ctx context.Context, orgID uuid.UUID) ([]Device, e
 			&i.CreatedAt,
 			&i.LastSeenAt,
 			&i.RevokedAt,
+			&i.AccessExpiresAt,
 		); err != nil {
 			return nil, err
 		}
@@ -299,8 +358,69 @@ func (q *Queries) ListEnrollmentTokens(ctx context.Context, orgID uuid.UUID) ([]
 	return items, nil
 }
 
+const listEnrollmentTokensWithDevice = `-- name: ListEnrollmentTokensWithDevice :many
+SELECT t.id, t.org_id, t.label, t.expires_at, t.max_uses, t.used_count, t.require_approval, t.revoked_at,
+       t.created_at, d.id AS device_id, d.name AS device_name
+FROM enrollment_tokens t
+LEFT JOIN devices d ON d.org_id = t.org_id AND d.id = (
+    SELECT x.id FROM devices x
+    WHERE x.org_id = t.org_id AND x.enrolled_via_token_id = t.id
+    ORDER BY x.created_at DESC, x.id DESC
+    LIMIT 1
+)
+WHERE t.org_id = $1
+ORDER BY t.created_at DESC, t.id DESC
+`
+
+type ListEnrollmentTokensWithDeviceRow struct {
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	Label           string
+	ExpiresAt       *time.Time
+	MaxUses         *int32
+	UsedCount       int32
+	RequireApproval bool
+	RevokedAt       *time.Time
+	CreatedAt       time.Time
+	DeviceID        uuid.NullUUID
+	DeviceName      *string
+}
+
+// Tokens with the newest device each one enrolled (a web token enrolls at most one).
+func (q *Queries) ListEnrollmentTokensWithDevice(ctx context.Context, orgID uuid.UUID) ([]ListEnrollmentTokensWithDeviceRow, error) {
+	rows, err := q.db.Query(ctx, listEnrollmentTokensWithDevice, orgID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEnrollmentTokensWithDeviceRow{}
+	for rows.Next() {
+		var i ListEnrollmentTokensWithDeviceRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrgID,
+			&i.Label,
+			&i.ExpiresAt,
+			&i.MaxUses,
+			&i.UsedCount,
+			&i.RequireApproval,
+			&i.RevokedAt,
+			&i.CreatedAt,
+			&i.DeviceID,
+			&i.DeviceName,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listSeenDevices = `-- name: ListSeenDevices :many
-SELECT id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at FROM devices WHERE status = 'active' AND last_seen_at IS NOT NULL
+SELECT id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at, access_expires_at FROM devices WHERE status = 'active' AND last_seen_at IS NOT NULL
 `
 
 // Gateway start-up: devices that connected before this process started, across organizations.
@@ -327,6 +447,7 @@ func (q *Queries) ListSeenDevices(ctx context.Context) ([]Device, error) {
 			&i.CreatedAt,
 			&i.LastSeenAt,
 			&i.RevokedAt,
+			&i.AccessExpiresAt,
 		); err != nil {
 			return nil, err
 		}
@@ -374,7 +495,7 @@ func (q *Queries) LockEnrollmentTokenByHash(ctx context.Context, tokenHash []byt
 
 const previewEnrollmentToken = `-- name: PreviewEnrollmentToken :one
 SELECT t.id, t.org_id, t.expires_at, t.max_uses, t.used_count, t.revoked_at,
-       o.name AS org_name, COALESCE(u.email, '')::text AS creator_email
+       o.name AS org_name, COALESCE(u.username, '')::text AS creator_username
 FROM enrollment_tokens t
 JOIN organizations o ON o.id = t.org_id
 LEFT JOIN users u ON u.id = t.created_by
@@ -382,17 +503,17 @@ WHERE t.token_hash = $1
 `
 
 type PreviewEnrollmentTokenRow struct {
-	ID           uuid.UUID
-	OrgID        uuid.UUID
-	ExpiresAt    *time.Time
-	MaxUses      *int32
-	UsedCount    int32
-	RevokedAt    *time.Time
-	OrgName      string
-	CreatorEmail string
+	ID              uuid.UUID
+	OrgID           uuid.UUID
+	ExpiresAt       *time.Time
+	MaxUses         *int32
+	UsedCount       int32
+	RevokedAt       *time.Time
+	OrgName         string
+	CreatorUsername string
 }
 
-// Preview: no lock, nothing is consumed. The creator's email is for the masked display only.
+// Preview: no lock, nothing is consumed. The creator's username is for the masked display only.
 func (q *Queries) PreviewEnrollmentToken(ctx context.Context, tokenHash []byte) (PreviewEnrollmentTokenRow, error) {
 	row := q.db.QueryRow(ctx, previewEnrollmentToken, tokenHash)
 	var i PreviewEnrollmentTokenRow
@@ -404,14 +525,14 @@ func (q *Queries) PreviewEnrollmentToken(ctx context.Context, tokenHash []byte) 
 		&i.UsedCount,
 		&i.RevokedAt,
 		&i.OrgName,
-		&i.CreatorEmail,
+		&i.CreatorUsername,
 	)
 	return i, err
 }
 
 const renameDevice = `-- name: RenameDevice :one
 UPDATE devices SET name = $1 WHERE org_id = $2 AND id = $3
-RETURNING id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at
+RETURNING id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at, access_expires_at
 `
 
 type RenameDeviceParams struct {
@@ -437,6 +558,7 @@ func (q *Queries) RenameDevice(ctx context.Context, arg RenameDeviceParams) (Dev
 		&i.CreatedAt,
 		&i.LastSeenAt,
 		&i.RevokedAt,
+		&i.AccessExpiresAt,
 	)
 	return i, err
 }
@@ -444,7 +566,7 @@ func (q *Queries) RenameDevice(ctx context.Context, arg RenameDeviceParams) (Dev
 const revokeDevice = `-- name: RevokeDevice :one
 UPDATE devices SET status = 'revoked', revoked_at = $1
 WHERE org_id = $2 AND id = $3 AND status <> 'revoked'
-RETURNING id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at
+RETURNING id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status, enrolled_via_token_id, created_at, last_seen_at, revoked_at, access_expires_at
 `
 
 type RevokeDeviceParams struct {
@@ -472,8 +594,42 @@ func (q *Queries) RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (Dev
 		&i.CreatedAt,
 		&i.LastSeenAt,
 		&i.RevokedAt,
+		&i.AccessExpiresAt,
 	)
 	return i, err
+}
+
+const revokeDevicesOfToken = `-- name: RevokeDevicesOfToken :many
+UPDATE devices SET status = 'revoked', revoked_at = $1
+WHERE org_id = $2 AND enrolled_via_token_id = $3 AND status <> 'revoked'
+RETURNING id
+`
+
+type RevokeDevicesOfTokenParams struct {
+	Now     *time.Time
+	OrgID   uuid.UUID
+	TokenID uuid.NullUUID
+}
+
+// Revoking a token ends the access of the devices it enrolled (ADR-0016).
+func (q *Queries) RevokeDevicesOfToken(ctx context.Context, arg RevokeDevicesOfTokenParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, revokeDevicesOfToken, arg.Now, arg.OrgID, arg.TokenID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const revokeEnrollmentToken = `-- name: RevokeEnrollmentToken :execrows

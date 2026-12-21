@@ -19,3 +19,5 @@ if [ -f .env ]; then
     docker compose -p rdesk-e2e --env-file .env -f deploy/docker-compose.dev.yml -f deploy/docker-compose.e2e.yml down $VOL
 fi
 rm -rf .e2e/state
+# The seeded admin's password and TOTP secret belong to the database that was just removed.
+[ "${1:-}" = "--keep-data" ] || rm -f .e2e/admin.json .e2e/playwright-totp-step-*

@@ -30,8 +30,10 @@ type agentConn struct {
 	authed       atomic.Bool
 	authDeadline atomic.Int64 // unix nano, by the gateway's clock
 	sleeping     atomic.Bool  // the last StateUpdate was WILL_SLEEP
-	finishOnce   sync.Once
-	lastTouch    time.Time // handler goroutine only
+	// accessExpires is when the device's token runs out, unix nano; 0: never (ADR-0016).
+	accessExpires atomic.Int64
+	finishOnce    sync.Once
+	lastTouch     time.Time // handler goroutine only
 }
 
 func (a *agentConn) sendServer(corr uint64, set func(f *rdeskv1.ServerFrame)) bool {
@@ -229,6 +231,9 @@ func (g *Gateway) authenticateAgent(a *agentConn) bool {
 	}
 
 	a.org, a.device = auth.Device.OrgID, auth.Device.ID
+	if t := auth.Device.AccessExpiresAt; t != nil {
+		a.accessExpires.Store(t.UnixNano())
+	}
 	a.authed.Store(true)
 	if g.metrics != nil {
 		g.metrics.AgentsConnected.Inc()

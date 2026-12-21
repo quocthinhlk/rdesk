@@ -109,19 +109,130 @@ func (s *Service) ListTokens(ctx context.Context, orgID uuid.UUID) ([]Enrollment
 	return out, nil
 }
 
-// RevokeToken stops a token from being used. Devices already enrolled with it are not affected.
+// RevokeToken stops a token from being used and ends the access of the devices it enrolled
+// (ADR-0016): they are revoked and their agents disconnected. Revoking a revoked token succeeds and
+// repeats the device revocation, like Revoke.
 func (s *Service) RevokeToken(ctx context.Context, orgID, id uuid.UUID, by Actor) error {
-	return db.InTx(ctx, s.db, func(tx pgx.Tx) error {
+	var devices []uuid.UUID
+	err := db.InTx(ctx, s.db, func(tx pgx.Tx) error {
+		q := s.q.WithTx(tx)
 		now := s.clock.Now()
-		n, err := s.q.WithTx(tx).RevokeEnrollmentToken(ctx, store.RevokeEnrollmentTokenParams{OrgID: orgID, ID: id, Now: &now})
+		n, err := q.RevokeEnrollmentToken(ctx, store.RevokeEnrollmentTokenParams{OrgID: orgID, ID: id, Now: &now})
 		if err != nil {
 			return fmt.Errorf("devices: revoke token: %w", err)
 		}
 		if n == 0 {
-			return apperr.New(apperr.KindNotFound, "not_found", "No such token, or it is already revoked.")
+			if _, err := q.GetEnrollmentToken(ctx, store.GetEnrollmentTokenParams{OrgID: orgID, ID: id}); db.IsNotFound(err) {
+				return apperr.ErrNotFound
+			} else if err != nil {
+				return fmt.Errorf("devices: get token: %w", err)
+			}
 		}
-		return s.audit.WithTx(tx).Record(ctx, by.entry(orgID, auditsvc.ActionTokenRevoked, "enrollment_token", id, nil))
+		devices, err = q.RevokeDevicesOfToken(ctx, store.RevokeDevicesOfTokenParams{OrgID: orgID, TokenID: uuid.NullUUID{UUID: id, Valid: true}, Now: &now})
+		if err != nil {
+			return fmt.Errorf("devices: revoke devices of token: %w", err)
+		}
+		rec := s.audit.WithTx(tx)
+		for _, d := range devices {
+			if err := notifyRevoked(ctx, tx, orgID, d); err != nil {
+				return err
+			}
+			if err := rec.Record(ctx, by.entry(orgID, auditsvc.ActionDeviceRevoked, "device", d, map[string]any{"token_id": id})); err != nil {
+				return err //nolint:wrapcheck // already prefixed
+			}
+		}
+		if n == 0 {
+			return nil
+		}
+		return rec.Record(ctx, by.entry(orgID, auditsvc.ActionTokenRevoked, "enrollment_token", id, map[string]any{"devices_revoked": len(devices)}))
 	})
+	if err != nil {
+		return err
+	}
+	for _, d := range devices {
+		s.bus.Publish(ctx, TopicDeviceRevoked, RevokedEvent{OrgID: orgID, DeviceID: d})
+	}
+	return nil
+}
+
+// TokenDurations are the lifetimes a user may choose for an access token; nil means never.
+var TokenDurations = map[string]*time.Duration{
+	"1h": durationPtr(time.Hour), "1d": durationPtr(24 * time.Hour), "7d": durationPtr(7 * 24 * time.Hour),
+	"30d": durationPtr(30 * 24 * time.Hour), "90d": durationPtr(90 * 24 * time.Hour),
+	"180d": durationPtr(180 * 24 * time.Hour), "1y": durationPtr(365 * 24 * time.Hour), "never": nil,
+}
+
+func durationPtr(d time.Duration) *time.Duration { return &d }
+
+// CreateAccessToken makes a token for one Mac from the web (ADR-0016): one use, no approval, and
+// the chosen lifetime bounds the access of the Mac that uses it.
+func (s *Service) CreateAccessToken(ctx context.Context, orgID, userID uuid.UUID, label, duration string, by Actor) (string, AccessToken, error) {
+	ttl, ok := TokenDurations[duration]
+	if !ok {
+		return "", AccessToken{}, apperr.Invalid("Unknown token duration.")
+	}
+	token, t, err := s.CreateToken(ctx, CreateTokenParams{
+		OrgID: orgID, CreatedBy: userID, Label: label, TTL: ttl, MaxUses: 1,
+	}, by)
+	if err != nil {
+		return "", AccessToken{}, err
+	}
+	return token, AccessToken{EnrollmentToken: t, Status: TokenUnused}, nil
+}
+
+// TokenStatus is what the web shows for a token.
+type TokenStatus string
+
+// Token statuses.
+const (
+	TokenUnused  TokenStatus = "unused"
+	TokenActive  TokenStatus = "active"
+	TokenExpired TokenStatus = "expired"
+	TokenRevoked TokenStatus = "revoked"
+)
+
+// AccessToken is a token with the device it enrolled.
+type AccessToken struct {
+	EnrollmentToken
+	Status     TokenStatus
+	DeviceID   *uuid.UUID
+	DeviceName string
+}
+
+// ListAccessTokens returns the organization's tokens, newest first, with their device and status.
+func (s *Service) ListAccessTokens(ctx context.Context, orgID uuid.UUID) ([]AccessToken, error) {
+	rows, err := s.q.ListEnrollmentTokensWithDevice(ctx, orgID)
+	if err != nil {
+		return nil, fmt.Errorf("devices: list tokens: %w", err)
+	}
+	now := s.clock.Now()
+	out := make([]AccessToken, 0, len(rows))
+	for _, r := range rows {
+		t := toToken(store.EnrollmentToken{
+			ID: r.ID, OrgID: r.OrgID, Label: r.Label, ExpiresAt: r.ExpiresAt, MaxUses: r.MaxUses,
+			UsedCount: r.UsedCount, RequireApproval: r.RequireApproval, RevokedAt: r.RevokedAt, CreatedAt: r.CreatedAt,
+		})
+		at := AccessToken{EnrollmentToken: t}
+		if r.DeviceID.Valid {
+			id := r.DeviceID.UUID
+			at.DeviceID = &id
+			if r.DeviceName != nil {
+				at.DeviceName = *r.DeviceName
+			}
+		}
+		switch {
+		case t.RevokedAt != nil:
+			at.Status = TokenRevoked
+		case t.ExpiresAt != nil && !now.Before(*t.ExpiresAt):
+			at.Status = TokenExpired
+		case t.UsedCount > 0:
+			at.Status = TokenActive
+		default:
+			at.Status = TokenUnused
+		}
+		out = append(out, at)
+	}
+	return out, nil
 }
 
 // Why a token is refused. Clients only ever see token_invalid; the reason goes to the audit log.

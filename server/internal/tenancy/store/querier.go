@@ -13,13 +13,16 @@ import (
 type Querier interface {
 	CreateMembership(ctx context.Context, arg CreateMembershipParams) error
 	CreateOrganization(ctx context.Context, arg CreateOrganizationParams) (Organization, error)
+	// Deleting an account deletes the organization it owns, with its devices, tokens and sessions.
+	DeleteOrganization(ctx context.Context, orgID uuid.UUID) (int64, error)
 	GetMembership(ctx context.Context, arg GetMembershipParams) (GetMembershipRow, error)
 	GetOrgOwner(ctx context.Context, orgID uuid.UUID) (uuid.UUID, error)
 	GetOrganization(ctx context.Context, orgID uuid.UUID) (Organization, error)
 	// Organizations of one user, oldest membership first. Scoped by user, not org: this is how the
 	// server learns which organization a signing-in user belongs to.
 	ListMembershipsByUser(ctx context.Context, userID uuid.UUID) ([]ListMembershipsByUserRow, error)
-	// CLI only: Phase 1 resolves "the" organization when there is exactly one.
+	// CLI only: resolves "the" organization when there is exactly one. The platform administrator's
+	// organization (ADR-0015) holds no devices and does not count.
 	ListOrganizations(ctx context.Context, rowLimit int32) ([]Organization, error)
 }
 

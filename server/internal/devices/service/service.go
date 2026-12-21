@@ -151,13 +151,20 @@ type Device struct {
 	CreatedAt    time.Time
 	LastSeenAt   *time.Time
 	RevokedAt    *time.Time
+	// AccessExpiresAt comes from the enrollment token: past it the agent cannot authenticate.
+	AccessExpiresAt *time.Time
+}
+
+// AccessExpired reports whether the device's token has run out at now.
+func (d Device) AccessExpired(now time.Time) bool {
+	return d.AccessExpiresAt != nil && !now.Before(*d.AccessExpiresAt)
 }
 
 func toDevice(d store.Device) Device {
 	return Device{
 		ID: d.ID, OrgID: d.OrgID, Name: d.Name, Platform: d.Platform, OSVersion: d.OsVersion,
 		AgentVersion: d.AgentVersion, Status: Status(d.Status), CreatedAt: d.CreatedAt,
-		LastSeenAt: d.LastSeenAt, RevokedAt: d.RevokedAt,
+		LastSeenAt: d.LastSeenAt, RevokedAt: d.RevokedAt, AccessExpiresAt: d.AccessExpiresAt,
 	}
 }
 
@@ -237,6 +244,21 @@ func (s *Service) Approve(ctx context.Context, orgID, id uuid.UUID, by Actor) (D
 		return s.audit.WithTx(tx).Record(ctx, by.entry(orgID, auditsvc.ActionDeviceApproved, "device", id, nil))
 	})
 	return out, err
+}
+
+// RevokeAllInOrg revokes every device of an organization, so that their agents disconnect. Account
+// deletion calls it before the organization goes away.
+func (s *Service) RevokeAllInOrg(ctx context.Context, orgID uuid.UUID) error {
+	ids, err := s.q.ListDeviceIDs(ctx, orgID)
+	if err != nil {
+		return fmt.Errorf("devices: list ids: %w", err)
+	}
+	for _, id := range ids {
+		if _, err := s.Revoke(ctx, orgID, id, Actor{Type: auditsvc.ActorSystem, Via: "account_deleted"}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // Revoke ends the trust in a device for good and publishes TopicDeviceRevoked. Revoking a device

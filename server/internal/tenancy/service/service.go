@@ -127,7 +127,7 @@ func (s *Service) SoleOrg(ctx context.Context) (Org, error) {
 	case 1:
 		return Org{ID: rows[0].ID, Name: rows[0].Name, CreatedAt: rows[0].CreatedAt}, nil
 	default:
-		return Org{}, apperr.Invalid("There are several organizations; pass --org <id>.")
+		return Org{}, apperr.Invalid("There are several organizations; pass --org <id or username>.")
 	}
 }
 
@@ -141,4 +141,17 @@ func (s *Service) OrgOwner(ctx context.Context, orgID uuid.UUID) (uuid.UUID, err
 		return uuid.Nil, fmt.Errorf("tenancy: owner: %w", err)
 	}
 	return id, nil
+}
+
+// DeleteOrg deletes an organization and, by cascade, its memberships, devices, tokens, sessions and
+// audit entries. Only account deletion by the platform administrator calls it (ADR-0015).
+func (s *Service) DeleteOrg(ctx context.Context, orgID uuid.UUID) error {
+	n, err := s.q.DeleteOrganization(ctx, orgID)
+	if err != nil {
+		return fmt.Errorf("tenancy: delete org: %w", err)
+	}
+	if n == 0 {
+		return apperr.ErrNotFound
+	}
+	return nil
 }

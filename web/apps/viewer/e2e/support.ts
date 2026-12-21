@@ -10,7 +10,7 @@ export const repoRoot = resolve(import.meta.dirname, '../../../..');
 export const e2eDir = join(repoRoot, '.e2e');
 
 export const account = {
-  email: process.env.E2E_EMAIL ?? 'e2e@rdesk.local',
+  username: process.env.E2E_USERNAME ?? 'e2e',
   password: process.env.E2E_PASSWORD ?? 'e2e-password-0123456789',
   totpSecret: process.env.E2E_TOTP_SECRET ?? 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
 };
@@ -25,12 +25,16 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // The server accepts the codes of steps now-1 … now+1, but each step at most once per user and
 // never one older than the last accepted (docs/security/auth.md). The last step used is kept in a
 // file so that it survives across test files and runs.
-const stepFile = join(e2eDir, 'playwright-totp-step');
 const period = 30;
 
-function lastStep(): number {
+/** One file per account: each account has its own last used step. */
+function stepFile(key: string): string {
+  return join(e2eDir, key === 'e2e' ? 'playwright-totp-step' : `playwright-totp-step-${key}`);
+}
+
+function lastStep(key: string): number {
   try {
-    return Number(readFileSync(stepFile, 'utf8')) || 0;
+    return Number(readFileSync(stepFile(key), 'utf8')) || 0;
   } catch {
     return 0;
   }
@@ -41,33 +45,36 @@ function nowStep(): number {
 }
 
 /** The next step that has not been used yet, preferring the oldest one the server still accepts. */
-function candidateStep(): number {
+function candidateStep(key: string): number {
   const now = nowStep();
   const intoStep = (Date.now() / 1000) % period;
   // now-1 is only safe early in the step; later it may expire before the request arrives.
   const oldest = intoStep < 20 ? now - 1 : now;
-  return Math.max(lastStep() + 1, oldest);
+  return Math.max(lastStep(key) + 1, oldest);
 }
 
 /** Waits until a code can be produced without waiting, so a time-critical step does not stall. */
-export async function waitForFreshTotp(): Promise<void> {
-  while (candidateStep() > nowStep() + 1) await sleep(500);
+export async function waitForFreshTotp(key = 'e2e'): Promise<void> {
+  while (candidateStep(key) > nowStep() + 1) await sleep(500);
 }
 
-/** A TOTP code that was never used before, waiting for the next 30-second step if needed. */
-export async function freshTotp(): Promise<string> {
-  await waitForFreshTotp();
-  const step = candidateStep();
+/**
+ * A TOTP code that was never used before, waiting for the next 30-second step if needed. Defaults
+ * to the e2e account; other accounts pass their secret and a key naming them.
+ */
+export async function freshTotp(secret = account.totpSecret, key = 'e2e'): Promise<string> {
+  await waitForFreshTotp(key);
+  const step = candidateStep(key);
   mkdirSync(e2eDir, { recursive: true });
-  writeFileSync(stepFile, String(step));
-  return generateSync({ secret: account.totpSecret, epoch: step * period });
+  writeFileSync(stepFile(key), String(step));
+  return generateSync({ secret, epoch: step * period });
 }
 
 // --- sign-in ------------------------------------------------------------------------------------
 
-export async function fillPassword(page: Page, password = account.password) {
+export async function fillPassword(page: Page, password = account.password, username = account.username) {
   await page.goto('/login');
-  await page.getByLabel('Email').fill(account.email);
+  await page.getByLabel('Tên đăng nhập').fill(username);
   await page.getByLabel('Mật khẩu', { exact: true }).fill(password);
   await page.getByRole('button', { name: 'Tiếp tục' }).click();
 }
@@ -82,8 +89,8 @@ export async function login(page: Page) {
   await fillPassword(page);
   await expect(page).toHaveURL(/\/login\/totp$/);
   await typeOtp(page, await freshTotp());
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByRole('heading', { name: 'Thiết bị' })).toBeVisible();
+  await expect(page).toHaveURL(/\/devices$/);
+  await expect(page.getByRole('heading', { name: 'Thiết bị', exact: true })).toBeVisible();
 }
 
 // --- screenshots for the report -----------------------------------------------------------------
@@ -120,6 +127,8 @@ async function killAndWait(pid: number) {
 
 const pidFile = join(e2eDir, 'fakeagent.pid');
 const binary = join(e2eDir, 'fakeagent');
+// Same port as `task e2e:up` (E2E_DEBUG_PORT), so a stray agent on the default port does not break the run.
+const debugAddr = `127.0.0.1:${process.env.E2E_DEBUG_PORT ?? '9191'}`;
 
 function agentArgs(extra: string[]): string[] {
   return ['--server', serverUrl, '--state-dir', join(e2eDir, 'state'), '--sandbox', join(e2eDir, 'sandbox'), ...extra];
@@ -135,7 +144,7 @@ export async function stopBackgroundAgent() {
 /** Starts the background agent again, as `task e2e:up` left it, so `task e2e:down` can stop it. */
 export function restoreBackgroundAgent() {
   const out = openSync(join(e2eDir, 'fakeagent.log'), 'a');
-  const child = spawn(binary, agentArgs(['--debug-addr', '127.0.0.1:9191']), {
+  const child = spawn(binary, agentArgs(['--debug-addr', debugAddr]), {
     detached: true,
     stdio: ['ignore', out, out],
   });
@@ -149,7 +158,8 @@ export class FakeAgent {
 
   start(opts: { simulateSleep?: boolean; sleepFor?: string } = {}) {
     if (!existsSync(binary)) throw new Error(`${binary} is missing: run task e2e:up first`);
-    const extra = opts.simulateSleep ? ['--simulate-sleep', '--sleep-for', opts.sleepFor ?? '30s'] : [];
+    const extra = ['--debug-addr', debugAddr];
+    if (opts.simulateSleep) extra.push('--simulate-sleep', '--sleep-for', opts.sleepFor ?? '30s');
     const out = openSync(join(e2eDir, 'fakeagent-playwright.log'), 'a');
     this.child = spawn(binary, agentArgs(extra), { stdio: ['ignore', out, out] });
   }

@@ -14,6 +14,7 @@ function device(over: Partial<Device> = {}): Device {
     os_version: '26.4.1',
     agent_version: '0.1.0 (1)',
     status: 'active',
+    access_expires_at: null,
     presence: { state: 'online', since: t0, last_seen_at: t0 },
     active_session: null,
     ...over,

@@ -13,7 +13,7 @@ $BIN/server migrate up
 SECRET=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP
 CODE=$(go -C server run ../deploy/scripts/totp.go "$SECRET")
 printf 'ci-password-0123456789\nci-password-0123456789\n%s\n' "$CODE" |
-  $BIN/server admin bootstrap --email ci@rdesk.local --org-name ci --totp-secret "$SECRET" >/dev/null
+  $BIN/server admin bootstrap --username ci --org-name ci --totp-secret "$SECRET" >/dev/null
 TOKEN=$($BIN/server admin token create | tail -n 1)
 
 $BIN/server serve --role=all >"$WORK/server.log" 2>&1 &

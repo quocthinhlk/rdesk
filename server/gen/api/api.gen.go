@@ -21,6 +21,30 @@ import (
 	openapi_types "github.com/oapi-codegen/runtime/types"
 )
 
+// Defines values for AccessTokenStatus.
+const (
+	AccessTokenStatusActive  AccessTokenStatus = "active"
+	AccessTokenStatusExpired AccessTokenStatus = "expired"
+	AccessTokenStatusRevoked AccessTokenStatus = "revoked"
+	AccessTokenStatusUnused  AccessTokenStatus = "unused"
+)
+
+// Valid indicates whether the value is a known member of the AccessTokenStatus enum.
+func (e AccessTokenStatus) Valid() bool {
+	switch e {
+	case AccessTokenStatusActive:
+		return true
+	case AccessTokenStatusExpired:
+		return true
+	case AccessTokenStatusRevoked:
+		return true
+	case AccessTokenStatusUnused:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for DevicePlatform.
 const (
 	DevicePlatformMacos DevicePlatform = "macos"
@@ -213,6 +237,42 @@ func (e SessionState) Valid() bool {
 	}
 }
 
+// Defines values for TokenDuration.
+const (
+	N180d TokenDuration = "180d"
+	N1d   TokenDuration = "1d"
+	N1h   TokenDuration = "1h"
+	N1y   TokenDuration = "1y"
+	N30d  TokenDuration = "30d"
+	N7d   TokenDuration = "7d"
+	N90d  TokenDuration = "90d"
+	Never TokenDuration = "never"
+)
+
+// Valid indicates whether the value is a known member of the TokenDuration enum.
+func (e TokenDuration) Valid() bool {
+	switch e {
+	case N180d:
+		return true
+	case N1d:
+		return true
+	case N1h:
+		return true
+	case N1y:
+		return true
+	case N30d:
+		return true
+	case N7d:
+		return true
+	case N90d:
+		return true
+	case Never:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for XRDeskRequest.
 const (
 	XRDeskRequestN1 XRDeskRequest = "1"
@@ -222,6 +282,96 @@ const (
 func (e XRDeskRequest) Valid() bool {
 	switch e {
 	case XRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminCreateUserParamsXRDeskRequest.
+const (
+	AdminCreateUserParamsXRDeskRequestN1 AdminCreateUserParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the AdminCreateUserParamsXRDeskRequest enum.
+func (e AdminCreateUserParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case AdminCreateUserParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminDeleteUserParamsXRDeskRequest.
+const (
+	AdminDeleteUserParamsXRDeskRequestN1 AdminDeleteUserParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the AdminDeleteUserParamsXRDeskRequest enum.
+func (e AdminDeleteUserParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case AdminDeleteUserParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminDisableUserParamsXRDeskRequest.
+const (
+	AdminDisableUserParamsXRDeskRequestN1 AdminDisableUserParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the AdminDisableUserParamsXRDeskRequest enum.
+func (e AdminDisableUserParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case AdminDisableUserParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminEnableUserParamsXRDeskRequest.
+const (
+	AdminEnableUserParamsXRDeskRequestN1 AdminEnableUserParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the AdminEnableUserParamsXRDeskRequest enum.
+func (e AdminEnableUserParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case AdminEnableUserParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminResetPasswordParamsXRDeskRequest.
+const (
+	AdminResetPasswordParamsXRDeskRequestN1 AdminResetPasswordParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the AdminResetPasswordParamsXRDeskRequest enum.
+func (e AdminResetPasswordParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case AdminResetPasswordParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for AdminResetTotpParamsXRDeskRequest.
+const (
+	AdminResetTotpParamsXRDeskRequestN1 AdminResetTotpParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the AdminResetTotpParamsXRDeskRequest enum.
+func (e AdminResetTotpParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case AdminResetTotpParamsXRDeskRequestN1:
 		return true
 	default:
 		return false
@@ -288,6 +438,21 @@ func (e LogoutParamsXRDeskRequest) Valid() bool {
 	}
 }
 
+// Defines values for RecoverPasswordParamsXRDeskRequest.
+const (
+	RecoverPasswordParamsXRDeskRequestN1 RecoverPasswordParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the RecoverPasswordParamsXRDeskRequest enum.
+func (e RecoverPasswordParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case RecoverPasswordParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for VerifyTotpParamsXRDeskRequest.
 const (
 	VerifyTotpParamsXRDeskRequestN1 VerifyTotpParamsXRDeskRequest = "1"
@@ -297,6 +462,36 @@ const (
 func (e VerifyTotpParamsXRDeskRequest) Valid() bool {
 	switch e {
 	case VerifyTotpParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for BeginTotpSetupParamsXRDeskRequest.
+const (
+	BeginTotpSetupParamsXRDeskRequestN1 BeginTotpSetupParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the BeginTotpSetupParamsXRDeskRequest enum.
+func (e BeginTotpSetupParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case BeginTotpSetupParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for ConfirmTotpSetupParamsXRDeskRequest.
+const (
+	ConfirmTotpSetupParamsXRDeskRequestN1 ConfirmTotpSetupParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the ConfirmTotpSetupParamsXRDeskRequest enum.
+func (e ConfirmTotpSetupParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case ConfirmTotpSetupParamsXRDeskRequestN1:
 		return true
 	default:
 		return false
@@ -348,6 +543,21 @@ func (e TakeoverSessionParamsXRDeskRequest) Valid() bool {
 	}
 }
 
+// Defines values for ChangePasswordParamsXRDeskRequest.
+const (
+	ChangePasswordParamsXRDeskRequestN1 ChangePasswordParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the ChangePasswordParamsXRDeskRequest enum.
+func (e ChangePasswordParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case ChangePasswordParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EndSessionParamsXRDeskRequest.
 const (
 	EndSessionParamsXRDeskRequestN1 EndSessionParamsXRDeskRequest = "1"
@@ -363,6 +573,55 @@ func (e EndSessionParamsXRDeskRequest) Valid() bool {
 	}
 }
 
+// Defines values for CreateTokenParamsXRDeskRequest.
+const (
+	CreateTokenParamsXRDeskRequestN1 CreateTokenParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the CreateTokenParamsXRDeskRequest enum.
+func (e CreateTokenParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case CreateTokenParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for RevokeTokenParamsXRDeskRequest.
+const (
+	RevokeTokenParamsXRDeskRequestN1 RevokeTokenParamsXRDeskRequest = "1"
+)
+
+// Valid indicates whether the value is a known member of the RevokeTokenParamsXRDeskRequest enum.
+func (e RevokeTokenParamsXRDeskRequest) Valid() bool {
+	switch e {
+	case RevokeTokenParamsXRDeskRequestN1:
+		return true
+	default:
+		return false
+	}
+}
+
+// AccessToken defines model for AccessToken.
+type AccessToken struct {
+	CreatedAt time.Time `json:"created_at"`
+
+	// Device The Mac that used the token, or null.
+	Device *TokenDevice `json:"device"`
+
+	// ExpiresAt When the Mac loses access; null for a token that never expires.
+	ExpiresAt *time.Time         `json:"expires_at"`
+	Id        openapi_types.UUID `json:"id"`
+	Label     string             `json:"label"`
+
+	// Status `unused` until a Mac enrolls with it.
+	Status AccessTokenStatus `json:"status"`
+}
+
+// AccessTokenStatus `unused` until a Mac enrolls with it.
+type AccessTokenStatus string
+
 // ActiveSession defines model for ActiveSession.
 type ActiveSession struct {
 	Id        openapi_types.UUID `json:"id"`
@@ -370,8 +629,61 @@ type ActiveSession struct {
 	UserAgent string             `json:"user_agent"`
 }
 
+// AdminCreateUserRequest defines model for AdminCreateUserRequest.
+type AdminCreateUserRequest struct {
+	Email    *openapi_types.Email `json:"email,omitempty"`
+	Password NewPassword          `json:"password"`
+
+	// Username 2 to 64 characters among a-z, 0-9, dot, dash and underscore, starting with a letter or digit. Case is ignored.
+	Username Username `json:"username"`
+}
+
+// AdminResetPasswordRequest defines model for AdminResetPasswordRequest.
+type AdminResetPasswordRequest struct {
+	Password NewPassword `json:"password"`
+}
+
+// AdminUser defines model for AdminUser.
+type AdminUser struct {
+	CreatedAt       time.Time          `json:"created_at"`
+	Disabled        bool               `json:"disabled"`
+	Email           *string            `json:"email"`
+	Id              openapi_types.UUID `json:"id"`
+	IsPlatformAdmin bool               `json:"is_platform_admin"`
+	LastLoginAt     *time.Time         `json:"last_login_at"`
+
+	// Locked Temporarily locked after failed sign-ins.
+	Locked             bool   `json:"locked"`
+	MustChangePassword bool   `json:"must_change_password"`
+	TotpEnabled        bool   `json:"totp_enabled"`
+	Username           string `json:"username"`
+}
+
+// ChangePasswordRequest defines model for ChangePasswordRequest.
+type ChangePasswordRequest struct {
+	CurrentPassword string      `json:"current_password"`
+	NewPassword     NewPassword `json:"new_password"`
+}
+
+// CreateTokenRequest defines model for CreateTokenRequest.
+type CreateTokenRequest struct {
+	Duration TokenDuration `json:"duration"`
+	Label    *string       `json:"label,omitempty"`
+}
+
+// CreatedToken defines model for CreatedToken.
+type CreatedToken struct {
+	Info AccessToken `json:"info"`
+
+	// Token Shown once. Typed into the Mac app.
+	Token string `json:"token"`
+}
+
 // Device defines model for Device.
 type Device struct {
+	// AccessExpiresAt When the device's access token expires; null for no limit.
+	AccessExpiresAt *time.Time `json:"access_expires_at"`
+
 	// ActiveSession The session holding the device, or null.
 	ActiveSession *ActiveSession `json:"active_session"`
 
@@ -402,10 +714,12 @@ type DeviceUpdate struct {
 
 // EnrollmentPreview defines model for EnrollmentPreview.
 type EnrollmentPreview struct {
-	// AccountEmailMasked Examples: t***@gmail.com
-	AccountEmailMasked string `json:"account_email_masked"`
+	// AccountMasked Username of the token's creator, mostly hidden.
+	//
+	// Examples: t***h
+	AccountMasked string `json:"account_masked"`
 
-	// ExpiresAt Null for a token that never expires.
+	// ExpiresAt When the Mac's access ends; null for a token that never expires.
 	ExpiresAt *time.Time `json:"expires_at"`
 	OrgName   string     `json:"org_name"`
 }
@@ -467,13 +781,16 @@ type IceServer struct {
 
 // LoginRequest defines model for LoginRequest.
 type LoginRequest struct {
-	Email    openapi_types.Email `json:"email"`
-	Password string              `json:"password"`
+	Password string `json:"password"`
+	Username string `json:"username"`
 }
 
 // LoginResponse defines model for LoginResponse.
 type LoginResponse struct {
 	MfaRequired LoginResponseMfaRequired `json:"mfa_required"`
+
+	// TotpSetupRequired The account has no TOTP yet; use `/v1/auth/totp/setup` instead of `/v1/auth/totp`.
+	TotpSetupRequired bool `json:"totp_setup_required"`
 }
 
 // LoginResponseMfaRequired defines model for LoginResponse.MfaRequired.
@@ -486,10 +803,20 @@ type Me struct {
 		Name string             `json:"name"`
 	} `json:"org"`
 	User struct {
-		Email openapi_types.Email `json:"email"`
-		Id    openapi_types.UUID  `json:"id"`
+		Email *string            `json:"email"`
+		Id    openapi_types.UUID `json:"id"`
+
+		// IsPlatformAdmin Platform administrators manage accounts and have no devices.
+		IsPlatformAdmin bool `json:"is_platform_admin"`
+
+		// MustChangePassword Only changing the password, /v1/me and logout are allowed until it is done.
+		MustChangePassword bool   `json:"must_change_password"`
+		Username           string `json:"username"`
 	} `json:"user"`
 }
+
+// NewPassword defines model for NewPassword.
+type NewPassword = string
 
 // Presence defines model for Presence.
 type Presence struct {
@@ -514,7 +841,17 @@ type Problem struct {
 	Type string `json:"type"`
 }
 
-// SecondFactorCode A 6-digit TOTP code, or one of the 10 single-use recovery codes printed at bootstrap
+// RecoverRequest defines model for RecoverRequest.
+type RecoverRequest struct {
+	NewPassword  NewPassword  `json:"new_password"`
+	RecoveryCode RecoveryCode `json:"recovery_code"`
+	Username     string       `json:"username"`
+}
+
+// RecoveryCode defines model for RecoveryCode.
+type RecoveryCode = string
+
+// SecondFactorCode A 6-digit TOTP code, or one of the 10 single-use recovery codes shown when TOTP was set up
 // (16 base32 characters, dashes optional, case ignored).
 type SecondFactorCode = string
 
@@ -562,15 +899,49 @@ type TakeoverRequest struct {
 	TotpCode TotpCode `json:"totp_code"`
 }
 
+// TokenDevice defines model for TokenDevice.
+type TokenDevice struct {
+	Id   openapi_types.UUID `json:"id"`
+	Name string             `json:"name"`
+}
+
+// TokenDuration defines model for TokenDuration.
+type TokenDuration string
+
 // TotpCode defines model for TotpCode.
 type TotpCode = string
 
 // TotpRequest defines model for TotpRequest.
 type TotpRequest struct {
-	// Code A 6-digit TOTP code, or one of the 10 single-use recovery codes printed at bootstrap
+	// Code A 6-digit TOTP code, or one of the 10 single-use recovery codes shown when TOTP was set up
 	// (16 base32 characters, dashes optional, case ignored).
 	Code SecondFactorCode `json:"code"`
 }
+
+// TotpSetup defines model for TotpSetup.
+type TotpSetup struct {
+	OtpauthUri string `json:"otpauth_uri"`
+
+	// QrPng PNG image of the QR code of `otpauth_uri`, base64.
+	QrPng []byte `json:"qr_png"`
+
+	// Secret Base32, for typing into the app by hand.
+	Secret string `json:"secret"`
+}
+
+// TotpSetupConfirmRequest defines model for TotpSetupConfirmRequest.
+type TotpSetupConfirmRequest struct {
+	Code TotpCode `json:"code"`
+}
+
+// TotpSetupResult defines model for TotpSetupResult.
+type TotpSetupResult struct {
+	Me            Me       `json:"me"`
+	RecoveryCodes []string `json:"recovery_codes"`
+}
+
+// Username 2 to 64 characters among a-z, 0-9, dot, dash and underscore, starting with a letter or digit. Case is ignored.
+type Username = string
 
 // DeviceId defines model for DeviceId.
 type DeviceId = openapi_types.UUID
@@ -578,11 +949,20 @@ type DeviceId = openapi_types.UUID
 // SessionId defines model for SessionId.
 type SessionId = openapi_types.UUID
 
+// TokenId defines model for TokenId.
+type TokenId = openapi_types.UUID
+
+// UserId defines model for UserId.
+type UserId = openapi_types.UUID
+
 // XRDeskRequest defines model for XRDeskRequest.
 type XRDeskRequest string
 
 // BadRequest RFC 9457 problem details, with a stable machine-readable `code`.
 type BadRequest = Problem
+
+// Conflict RFC 9457 problem details, with a stable machine-readable `code`.
+type Conflict = Problem
 
 // Forbidden RFC 9457 problem details, with a stable machine-readable `code`.
 type Forbidden = Problem
@@ -598,6 +978,60 @@ type TooManyRequests = Problem
 
 // Unauthorized RFC 9457 problem details, with a stable machine-readable `code`.
 type Unauthorized = Problem
+
+// AdminCreateUserParams defines parameters for AdminCreateUser.
+type AdminCreateUserParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest AdminCreateUserParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// AdminCreateUserParamsXRDeskRequest defines parameters for AdminCreateUser.
+type AdminCreateUserParamsXRDeskRequest string
+
+// AdminDeleteUserParams defines parameters for AdminDeleteUser.
+type AdminDeleteUserParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest AdminDeleteUserParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// AdminDeleteUserParamsXRDeskRequest defines parameters for AdminDeleteUser.
+type AdminDeleteUserParamsXRDeskRequest string
+
+// AdminDisableUserParams defines parameters for AdminDisableUser.
+type AdminDisableUserParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest AdminDisableUserParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// AdminDisableUserParamsXRDeskRequest defines parameters for AdminDisableUser.
+type AdminDisableUserParamsXRDeskRequest string
+
+// AdminEnableUserParams defines parameters for AdminEnableUser.
+type AdminEnableUserParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest AdminEnableUserParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// AdminEnableUserParamsXRDeskRequest defines parameters for AdminEnableUser.
+type AdminEnableUserParamsXRDeskRequest string
+
+// AdminResetPasswordParams defines parameters for AdminResetPassword.
+type AdminResetPasswordParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest AdminResetPasswordParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// AdminResetPasswordParamsXRDeskRequest defines parameters for AdminResetPassword.
+type AdminResetPasswordParamsXRDeskRequest string
+
+// AdminResetTotpParams defines parameters for AdminResetTotp.
+type AdminResetTotpParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest AdminResetTotpParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// AdminResetTotpParamsXRDeskRequest defines parameters for AdminResetTotp.
+type AdminResetTotpParamsXRDeskRequest string
 
 // EnrollDeviceParams defines parameters for EnrollDevice.
 type EnrollDeviceParams struct {
@@ -635,6 +1069,15 @@ type LogoutParams struct {
 // LogoutParamsXRDeskRequest defines parameters for Logout.
 type LogoutParamsXRDeskRequest string
 
+// RecoverPasswordParams defines parameters for RecoverPassword.
+type RecoverPasswordParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest RecoverPasswordParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// RecoverPasswordParamsXRDeskRequest defines parameters for RecoverPassword.
+type RecoverPasswordParamsXRDeskRequest string
+
 // VerifyTotpParams defines parameters for VerifyTotp.
 type VerifyTotpParams struct {
 	// XRDeskRequest CSRF guard, required on every request that is not a GET.
@@ -643,6 +1086,24 @@ type VerifyTotpParams struct {
 
 // VerifyTotpParamsXRDeskRequest defines parameters for VerifyTotp.
 type VerifyTotpParamsXRDeskRequest string
+
+// BeginTotpSetupParams defines parameters for BeginTotpSetup.
+type BeginTotpSetupParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest BeginTotpSetupParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// BeginTotpSetupParamsXRDeskRequest defines parameters for BeginTotpSetup.
+type BeginTotpSetupParamsXRDeskRequest string
+
+// ConfirmTotpSetupParams defines parameters for ConfirmTotpSetup.
+type ConfirmTotpSetupParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest ConfirmTotpSetupParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// ConfirmTotpSetupParamsXRDeskRequest defines parameters for ConfirmTotpSetup.
+type ConfirmTotpSetupParamsXRDeskRequest string
 
 // UpdateDeviceParams defines parameters for UpdateDevice.
 type UpdateDeviceParams struct {
@@ -671,6 +1132,15 @@ type TakeoverSessionParams struct {
 // TakeoverSessionParamsXRDeskRequest defines parameters for TakeoverSession.
 type TakeoverSessionParamsXRDeskRequest string
 
+// ChangePasswordParams defines parameters for ChangePassword.
+type ChangePasswordParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest ChangePasswordParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// ChangePasswordParamsXRDeskRequest defines parameters for ChangePassword.
+type ChangePasswordParamsXRDeskRequest string
+
 // EndSessionParams defines parameters for EndSession.
 type EndSessionParams struct {
 	// XRDeskRequest CSRF guard, required on every request that is not a GET.
@@ -679,6 +1149,30 @@ type EndSessionParams struct {
 
 // EndSessionParamsXRDeskRequest defines parameters for EndSession.
 type EndSessionParamsXRDeskRequest string
+
+// CreateTokenParams defines parameters for CreateToken.
+type CreateTokenParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest CreateTokenParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// CreateTokenParamsXRDeskRequest defines parameters for CreateToken.
+type CreateTokenParamsXRDeskRequest string
+
+// RevokeTokenParams defines parameters for RevokeToken.
+type RevokeTokenParams struct {
+	// XRDeskRequest CSRF guard, required on every request that is not a GET.
+	XRDeskRequest RevokeTokenParamsXRDeskRequest `json:"X-RDesk-Request"`
+}
+
+// RevokeTokenParamsXRDeskRequest defines parameters for RevokeToken.
+type RevokeTokenParamsXRDeskRequest string
+
+// AdminCreateUserJSONRequestBody defines body for AdminCreateUser for application/json ContentType.
+type AdminCreateUserJSONRequestBody = AdminCreateUserRequest
+
+// AdminResetPasswordJSONRequestBody defines body for AdminResetPassword for application/json ContentType.
+type AdminResetPasswordJSONRequestBody = AdminResetPasswordRequest
 
 // EnrollDeviceJSONRequestBody defines body for EnrollDevice for application/json ContentType.
 type EnrollDeviceJSONRequestBody = EnrollmentRequest
@@ -689,14 +1183,26 @@ type PreviewEnrollmentJSONRequestBody = EnrollmentPreviewRequest
 // LoginJSONRequestBody defines body for Login for application/json ContentType.
 type LoginJSONRequestBody = LoginRequest
 
+// RecoverPasswordJSONRequestBody defines body for RecoverPassword for application/json ContentType.
+type RecoverPasswordJSONRequestBody = RecoverRequest
+
 // VerifyTotpJSONRequestBody defines body for VerifyTotp for application/json ContentType.
 type VerifyTotpJSONRequestBody = TotpRequest
+
+// ConfirmTotpSetupJSONRequestBody defines body for ConfirmTotpSetup for application/json ContentType.
+type ConfirmTotpSetupJSONRequestBody = TotpSetupConfirmRequest
 
 // UpdateDeviceJSONRequestBody defines body for UpdateDevice for application/json ContentType.
 type UpdateDeviceJSONRequestBody = DeviceUpdate
 
 // TakeoverSessionJSONRequestBody defines body for TakeoverSession for application/json ContentType.
 type TakeoverSessionJSONRequestBody = TakeoverRequest
+
+// ChangePasswordJSONRequestBody defines body for ChangePassword for application/json ContentType.
+type ChangePasswordJSONRequestBody = ChangePasswordRequest
+
+// CreateTokenJSONRequestBody defines body for CreateToken for application/json ContentType.
+type CreateTokenJSONRequestBody = CreateTokenRequest
 
 // ServerInterface represents all server handlers.
 type ServerInterface interface {
@@ -706,21 +1212,51 @@ type ServerInterface interface {
 	// GetReadiness Readiness
 	// (GET /readyz)
 	GetReadiness(w http.ResponseWriter, r *http.Request)
+	// AdminListUsers Every account
+	// (GET /v1/admin/users)
+	AdminListUsers(w http.ResponseWriter, r *http.Request)
+	// AdminCreateUser Create an account with its own organization
+	// (POST /v1/admin/users)
+	AdminCreateUser(w http.ResponseWriter, r *http.Request, params AdminCreateUserParams)
+	// AdminDeleteUser Delete an account, its organization, tokens and devices
+	// (DELETE /v1/admin/users/{id})
+	AdminDeleteUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminDeleteUserParams)
+	// AdminDisableUser Lock an account
+	// (POST /v1/admin/users/{id}/disable)
+	AdminDisableUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminDisableUserParams)
+	// AdminEnableUser Unlock an account
+	// (POST /v1/admin/users/{id}/enable)
+	AdminEnableUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminEnableUserParams)
+	// AdminResetPassword Set a temporary password
+	// (POST /v1/admin/users/{id}/password)
+	AdminResetPassword(w http.ResponseWriter, r *http.Request, id UserId, params AdminResetPasswordParams)
+	// AdminResetTotp Turn TOTP off so that the user sets it up again
+	// (POST /v1/admin/users/{id}/totp/reset)
+	AdminResetTotp(w http.ResponseWriter, r *http.Request, id UserId, params AdminResetTotpParams)
 	// EnrollDevice Register a Mac with its public key
 	// (POST /v1/agent/enroll)
 	EnrollDevice(w http.ResponseWriter, r *http.Request, params EnrollDeviceParams)
 	// PreviewEnrollment Show what an enrollment token belongs to
 	// (POST /v1/agent/enroll/preview)
 	PreviewEnrollment(w http.ResponseWriter, r *http.Request, params PreviewEnrollmentParams)
-	// Login Check email and password (first factor)
+	// Login Check username and password (first factor)
 	// (POST /v1/auth/login)
 	Login(w http.ResponseWriter, r *http.Request, params LoginParams)
 	// Logout End the web session
 	// (POST /v1/auth/logout)
 	Logout(w http.ResponseWriter, r *http.Request, params LogoutParams)
+	// RecoverPassword Set a new password with a recovery code (forgot password)
+	// (POST /v1/auth/recover)
+	RecoverPassword(w http.ResponseWriter, r *http.Request, params RecoverPasswordParams)
 	// VerifyTotp Check the TOTP code (second factor)
 	// (POST /v1/auth/totp)
 	VerifyTotp(w http.ResponseWriter, r *http.Request, params VerifyTotpParams)
+	// BeginTotpSetup Start setting up TOTP
+	// (POST /v1/auth/totp/setup)
+	BeginTotpSetup(w http.ResponseWriter, r *http.Request, params BeginTotpSetupParams)
+	// ConfirmTotpSetup Finish setting up TOTP and sign in
+	// (POST /v1/auth/totp/setup/confirm)
+	ConfirmTotpSetup(w http.ResponseWriter, r *http.Request, params ConfirmTotpSetupParams)
 	// ListDevices Devices of the organization
 	// (GET /v1/devices)
 	ListDevices(w http.ResponseWriter, r *http.Request)
@@ -739,12 +1275,24 @@ type ServerInterface interface {
 	// GetMe The signed-in user and organization
 	// (GET /v1/me)
 	GetMe(w http.ResponseWriter, r *http.Request)
+	// ChangePassword Change the signed-in user's password
+	// (POST /v1/me/password)
+	ChangePassword(w http.ResponseWriter, r *http.Request, params ChangePasswordParams)
 	// EndSession End a session
 	// (DELETE /v1/sessions/{id})
 	EndSession(w http.ResponseWriter, r *http.Request, id SessionId, params EndSessionParams)
 	// GetSession One session
 	// (GET /v1/sessions/{id})
 	GetSession(w http.ResponseWriter, r *http.Request, id SessionId)
+	// ListTokens Access tokens of the organization, newest first
+	// (GET /v1/tokens)
+	ListTokens(w http.ResponseWriter, r *http.Request)
+	// CreateToken Create an access token for one Mac
+	// (POST /v1/tokens)
+	CreateToken(w http.ResponseWriter, r *http.Request, params CreateTokenParams)
+	// RevokeToken Revoke a token
+	// (DELETE /v1/tokens/{id})
+	RevokeToken(w http.ResponseWriter, r *http.Request, id TokenId, params RevokeTokenParams)
 }
 
 // Unimplemented server implementation that returns http.StatusNotImplemented for each endpoint.
@@ -762,6 +1310,48 @@ func (_ Unimplemented) GetReadiness(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// AdminListUsers Every account
+// (GET /v1/admin/users)
+func (_ Unimplemented) AdminListUsers(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminCreateUser Create an account with its own organization
+// (POST /v1/admin/users)
+func (_ Unimplemented) AdminCreateUser(w http.ResponseWriter, r *http.Request, params AdminCreateUserParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminDeleteUser Delete an account, its organization, tokens and devices
+// (DELETE /v1/admin/users/{id})
+func (_ Unimplemented) AdminDeleteUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminDeleteUserParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminDisableUser Lock an account
+// (POST /v1/admin/users/{id}/disable)
+func (_ Unimplemented) AdminDisableUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminDisableUserParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminEnableUser Unlock an account
+// (POST /v1/admin/users/{id}/enable)
+func (_ Unimplemented) AdminEnableUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminEnableUserParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminResetPassword Set a temporary password
+// (POST /v1/admin/users/{id}/password)
+func (_ Unimplemented) AdminResetPassword(w http.ResponseWriter, r *http.Request, id UserId, params AdminResetPasswordParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// AdminResetTotp Turn TOTP off so that the user sets it up again
+// (POST /v1/admin/users/{id}/totp/reset)
+func (_ Unimplemented) AdminResetTotp(w http.ResponseWriter, r *http.Request, id UserId, params AdminResetTotpParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // EnrollDevice Register a Mac with its public key
 // (POST /v1/agent/enroll)
 func (_ Unimplemented) EnrollDevice(w http.ResponseWriter, r *http.Request, params EnrollDeviceParams) {
@@ -774,7 +1364,7 @@ func (_ Unimplemented) PreviewEnrollment(w http.ResponseWriter, r *http.Request,
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
-// Login Check email and password (first factor)
+// Login Check username and password (first factor)
 // (POST /v1/auth/login)
 func (_ Unimplemented) Login(w http.ResponseWriter, r *http.Request, params LoginParams) {
 	w.WriteHeader(http.StatusNotImplemented)
@@ -786,9 +1376,27 @@ func (_ Unimplemented) Logout(w http.ResponseWriter, r *http.Request, params Log
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// RecoverPassword Set a new password with a recovery code (forgot password)
+// (POST /v1/auth/recover)
+func (_ Unimplemented) RecoverPassword(w http.ResponseWriter, r *http.Request, params RecoverPasswordParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // VerifyTotp Check the TOTP code (second factor)
 // (POST /v1/auth/totp)
 func (_ Unimplemented) VerifyTotp(w http.ResponseWriter, r *http.Request, params VerifyTotpParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// BeginTotpSetup Start setting up TOTP
+// (POST /v1/auth/totp/setup)
+func (_ Unimplemented) BeginTotpSetup(w http.ResponseWriter, r *http.Request, params BeginTotpSetupParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ConfirmTotpSetup Finish setting up TOTP and sign in
+// (POST /v1/auth/totp/setup/confirm)
+func (_ Unimplemented) ConfirmTotpSetup(w http.ResponseWriter, r *http.Request, params ConfirmTotpSetupParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -828,6 +1436,12 @@ func (_ Unimplemented) GetMe(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
+// ChangePassword Change the signed-in user's password
+// (POST /v1/me/password)
+func (_ Unimplemented) ChangePassword(w http.ResponseWriter, r *http.Request, params ChangePasswordParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
 // EndSession End a session
 // (DELETE /v1/sessions/{id})
 func (_ Unimplemented) EndSession(w http.ResponseWriter, r *http.Request, id SessionId, params EndSessionParams) {
@@ -837,6 +1451,24 @@ func (_ Unimplemented) EndSession(w http.ResponseWriter, r *http.Request, id Ses
 // GetSession One session
 // (GET /v1/sessions/{id})
 func (_ Unimplemented) GetSession(w http.ResponseWriter, r *http.Request, id SessionId) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// ListTokens Access tokens of the organization, newest first
+// (GET /v1/tokens)
+func (_ Unimplemented) ListTokens(w http.ResponseWriter, r *http.Request) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// CreateToken Create an access token for one Mac
+// (POST /v1/tokens)
+func (_ Unimplemented) CreateToken(w http.ResponseWriter, r *http.Request, params CreateTokenParams) {
+	w.WriteHeader(http.StatusNotImplemented)
+}
+
+// RevokeToken Revoke a token
+// (DELETE /v1/tokens/{id})
+func (_ Unimplemented) RevokeToken(w http.ResponseWriter, r *http.Request, id TokenId, params RevokeTokenParams) {
 	w.WriteHeader(http.StatusNotImplemented)
 }
 
@@ -868,6 +1500,335 @@ func (siw *ServerInterfaceWrapper) GetReadiness(w http.ResponseWriter, r *http.R
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetReadiness(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminListUsers operation middleware
+func (siw *ServerInterfaceWrapper) AdminListUsers(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminListUsers(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminCreateUser operation middleware
+func (siw *ServerInterfaceWrapper) AdminCreateUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminCreateUserParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest AdminCreateUserParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminCreateUser(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminDeleteUser operation middleware
+func (siw *ServerInterfaceWrapper) AdminDeleteUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminDeleteUserParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest AdminDeleteUserParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminDeleteUser(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminDisableUser operation middleware
+func (siw *ServerInterfaceWrapper) AdminDisableUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminDisableUserParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest AdminDisableUserParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminDisableUser(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminEnableUser operation middleware
+func (siw *ServerInterfaceWrapper) AdminEnableUser(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminEnableUserParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest AdminEnableUserParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminEnableUser(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminResetPassword operation middleware
+func (siw *ServerInterfaceWrapper) AdminResetPassword(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminResetPasswordParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest AdminResetPasswordParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminResetPassword(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// AdminResetTotp operation middleware
+func (siw *ServerInterfaceWrapper) AdminResetTotp(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id UserId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params AdminResetTotpParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest AdminResetTotpParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.AdminResetTotp(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1057,6 +2018,51 @@ func (siw *ServerInterfaceWrapper) Logout(w http.ResponseWriter, r *http.Request
 	handler.ServeHTTP(w, r)
 }
 
+// RecoverPassword operation middleware
+func (siw *ServerInterfaceWrapper) RecoverPassword(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RecoverPasswordParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest RecoverPasswordParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RecoverPassword(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // VerifyTotp operation middleware
 func (siw *ServerInterfaceWrapper) VerifyTotp(w http.ResponseWriter, r *http.Request) {
 
@@ -1093,6 +2099,96 @@ func (siw *ServerInterfaceWrapper) VerifyTotp(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.VerifyTotp(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// BeginTotpSetup operation middleware
+func (siw *ServerInterfaceWrapper) BeginTotpSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params BeginTotpSetupParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest BeginTotpSetupParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.BeginTotpSetup(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ConfirmTotpSetup operation middleware
+func (siw *ServerInterfaceWrapper) ConfirmTotpSetup(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ConfirmTotpSetupParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest ConfirmTotpSetupParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ConfirmTotpSetup(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1318,6 +2414,51 @@ func (siw *ServerInterfaceWrapper) GetMe(w http.ResponseWriter, r *http.Request)
 	handler.ServeHTTP(w, r)
 }
 
+// ChangePassword operation middleware
+func (siw *ServerInterfaceWrapper) ChangePassword(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ChangePasswordParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest ChangePasswordParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ChangePassword(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // EndSession operation middleware
 func (siw *ServerInterfaceWrapper) EndSession(w http.ResponseWriter, r *http.Request) {
 
@@ -1389,6 +2530,119 @@ func (siw *ServerInterfaceWrapper) GetSession(w http.ResponseWriter, r *http.Req
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.GetSession(w, r, id)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListTokens operation middleware
+func (siw *ServerInterfaceWrapper) ListTokens(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListTokens(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateToken operation middleware
+func (siw *ServerInterfaceWrapper) CreateToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateTokenParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest CreateTokenParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateToken(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RevokeToken operation middleware
+func (siw *ServerInterfaceWrapper) RevokeToken(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id TokenId
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", chi.URLParam(r, "id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: r.URL.RawPath == ""})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RevokeTokenParams
+
+	headers := r.Header
+
+	// ------------- Required header parameter "X-RDesk-Request" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("X-RDesk-Request")]; found {
+		var XRDeskRequest RevokeTokenParamsXRDeskRequest
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "X-RDesk-Request", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "X-RDesk-Request", valueList[0], &XRDeskRequest, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: true, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "X-RDesk-Request", Err: err})
+			return
+		}
+
+		params.XRDeskRequest = XRDeskRequest
+
+	} else {
+		err := fmt.Errorf("Header parameter X-RDesk-Request is required, but not found")
+		siw.ErrorHandlerFunc(w, r, &RequiredHeaderError{ParamName: "X-RDesk-Request", Err: err})
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RevokeToken(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -1519,6 +2773,48 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 		r.Post(options.BaseURL+"/v1/auth/totp", wrapper.VerifyTotp)
 	})
 	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/totp/setup", wrapper.BeginTotpSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/totp/setup/confirm", wrapper.ConfirmTotpSetup)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/auth/recover", wrapper.RecoverPassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/me/password", wrapper.ChangePassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/tokens", wrapper.ListTokens)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/tokens", wrapper.CreateToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/tokens/{id}", wrapper.RevokeToken)
+	})
+	r.Group(func(r chi.Router) {
+		r.Get(options.BaseURL+"/v1/admin/users", wrapper.AdminListUsers)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/users", wrapper.AdminCreateUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Delete(options.BaseURL+"/v1/admin/users/{id}", wrapper.AdminDeleteUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/users/{id}/password", wrapper.AdminResetPassword)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/users/{id}/totp/reset", wrapper.AdminResetTotp)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/users/{id}/disable", wrapper.AdminDisableUser)
+	})
+	r.Group(func(r chi.Router) {
+		r.Post(options.BaseURL+"/v1/admin/users/{id}/enable", wrapper.AdminEnableUser)
+	})
+	r.Group(func(r chi.Router) {
 		r.Post(options.BaseURL+"/v1/auth/logout", wrapper.Logout)
 	})
 	r.Group(func(r chi.Router) {
@@ -1562,6 +2858,8 @@ func HandlerWithOptions(si ServerInterface, options ChiServerOptions) http.Handl
 }
 
 type BadRequestApplicationProblemPlusJSONResponse Problem
+
+type ConflictApplicationProblemPlusJSONResponse Problem
 
 type ForbiddenApplicationProblemPlusJSONResponse Problem
 
@@ -1632,6 +2930,488 @@ func (response GetReadiness503JSONResponse) VisitGetReadinessResponse(w http.Res
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(503)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListUsersRequestObject struct {
+}
+
+type AdminListUsersResponseObject interface {
+	VisitAdminListUsersResponse(w http.ResponseWriter) error
+}
+
+type AdminListUsers200JSONResponse []AdminUser
+
+func (response AdminListUsers200JSONResponse) VisitAdminListUsersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListUsers401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AdminListUsers401ApplicationProblemPlusJSONResponse) VisitAdminListUsersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminListUsers403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AdminListUsers403ApplicationProblemPlusJSONResponse) VisitAdminListUsersResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateUserRequestObject struct {
+	Params AdminCreateUserParams
+	Body   *AdminCreateUserJSONRequestBody
+}
+
+type AdminCreateUserResponseObject interface {
+	VisitAdminCreateUserResponse(w http.ResponseWriter) error
+}
+
+type AdminCreateUser201JSONResponse AdminUser
+
+func (response AdminCreateUser201JSONResponse) VisitAdminCreateUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateUser400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response AdminCreateUser400ApplicationProblemPlusJSONResponse) VisitAdminCreateUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateUser401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AdminCreateUser401ApplicationProblemPlusJSONResponse) VisitAdminCreateUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateUser403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AdminCreateUser403ApplicationProblemPlusJSONResponse) VisitAdminCreateUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminCreateUser409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response AdminCreateUser409ApplicationProblemPlusJSONResponse) VisitAdminCreateUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminDeleteUserRequestObject struct {
+	Id     UserId `json:"id"`
+	Params AdminDeleteUserParams
+}
+
+type AdminDeleteUserResponseObject interface {
+	VisitAdminDeleteUserResponse(w http.ResponseWriter) error
+}
+
+type AdminDeleteUser204Response struct {
+}
+
+func (response AdminDeleteUser204Response) VisitAdminDeleteUserResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AdminDeleteUser401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AdminDeleteUser401ApplicationProblemPlusJSONResponse) VisitAdminDeleteUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminDeleteUser403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AdminDeleteUser403ApplicationProblemPlusJSONResponse) VisitAdminDeleteUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminDeleteUser404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AdminDeleteUser404ApplicationProblemPlusJSONResponse) VisitAdminDeleteUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminDisableUserRequestObject struct {
+	Id     UserId `json:"id"`
+	Params AdminDisableUserParams
+}
+
+type AdminDisableUserResponseObject interface {
+	VisitAdminDisableUserResponse(w http.ResponseWriter) error
+}
+
+type AdminDisableUser204Response struct {
+}
+
+func (response AdminDisableUser204Response) VisitAdminDisableUserResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AdminDisableUser401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AdminDisableUser401ApplicationProblemPlusJSONResponse) VisitAdminDisableUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminDisableUser403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AdminDisableUser403ApplicationProblemPlusJSONResponse) VisitAdminDisableUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminDisableUser404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AdminDisableUser404ApplicationProblemPlusJSONResponse) VisitAdminDisableUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminEnableUserRequestObject struct {
+	Id     UserId `json:"id"`
+	Params AdminEnableUserParams
+}
+
+type AdminEnableUserResponseObject interface {
+	VisitAdminEnableUserResponse(w http.ResponseWriter) error
+}
+
+type AdminEnableUser204Response struct {
+}
+
+func (response AdminEnableUser204Response) VisitAdminEnableUserResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AdminEnableUser401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AdminEnableUser401ApplicationProblemPlusJSONResponse) VisitAdminEnableUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminEnableUser403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AdminEnableUser403ApplicationProblemPlusJSONResponse) VisitAdminEnableUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminEnableUser404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AdminEnableUser404ApplicationProblemPlusJSONResponse) VisitAdminEnableUserResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminResetPasswordRequestObject struct {
+	Id     UserId `json:"id"`
+	Params AdminResetPasswordParams
+	Body   *AdminResetPasswordJSONRequestBody
+}
+
+type AdminResetPasswordResponseObject interface {
+	VisitAdminResetPasswordResponse(w http.ResponseWriter) error
+}
+
+type AdminResetPassword204Response struct {
+}
+
+func (response AdminResetPassword204Response) VisitAdminResetPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AdminResetPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response AdminResetPassword400ApplicationProblemPlusJSONResponse) VisitAdminResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminResetPassword401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AdminResetPassword401ApplicationProblemPlusJSONResponse) VisitAdminResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminResetPassword403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AdminResetPassword403ApplicationProblemPlusJSONResponse) VisitAdminResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminResetPassword404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AdminResetPassword404ApplicationProblemPlusJSONResponse) VisitAdminResetPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminResetTotpRequestObject struct {
+	Id     UserId `json:"id"`
+	Params AdminResetTotpParams
+}
+
+type AdminResetTotpResponseObject interface {
+	VisitAdminResetTotpResponse(w http.ResponseWriter) error
+}
+
+type AdminResetTotp204Response struct {
+}
+
+func (response AdminResetTotp204Response) VisitAdminResetTotpResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type AdminResetTotp401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response AdminResetTotp401ApplicationProblemPlusJSONResponse) VisitAdminResetTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminResetTotp403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response AdminResetTotp403ApplicationProblemPlusJSONResponse) VisitAdminResetTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type AdminResetTotp404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response AdminResetTotp404ApplicationProblemPlusJSONResponse) VisitAdminResetTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
 	_, err := buf.WriteTo(w)
 	return err
 }
@@ -1938,6 +3718,80 @@ func (response Logout401ApplicationProblemPlusJSONResponse) VisitLogoutResponse(
 	return err
 }
 
+type RecoverPasswordRequestObject struct {
+	Params RecoverPasswordParams
+	Body   *RecoverPasswordJSONRequestBody
+}
+
+type RecoverPasswordResponseObject interface {
+	VisitRecoverPasswordResponse(w http.ResponseWriter) error
+}
+
+type RecoverPassword204Response struct {
+}
+
+func (response RecoverPassword204Response) VisitRecoverPasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RecoverPassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverPassword400ApplicationProblemPlusJSONResponse) VisitRecoverPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverPassword401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverPassword401ApplicationProblemPlusJSONResponse) VisitRecoverPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RecoverPassword429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response RecoverPassword429ApplicationProblemPlusJSONResponse) VisitRecoverPasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type VerifyTotpRequestObject struct {
 	Params VerifyTotpParams
 	Body   *VerifyTotpJSONRequestBody
@@ -2014,6 +3868,197 @@ type VerifyTotp429ApplicationProblemPlusJSONResponse struct {
 }
 
 func (response VerifyTotp429ApplicationProblemPlusJSONResponse) VisitVerifyTotpResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BeginTotpSetupRequestObject struct {
+	Params BeginTotpSetupParams
+}
+
+type BeginTotpSetupResponseObject interface {
+	VisitBeginTotpSetupResponse(w http.ResponseWriter) error
+}
+
+type BeginTotpSetup200JSONResponse TotpSetup
+
+func (response BeginTotpSetup200JSONResponse) VisitBeginTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BeginTotpSetup401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response BeginTotpSetup401ApplicationProblemPlusJSONResponse) VisitBeginTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BeginTotpSetup409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response BeginTotpSetup409ApplicationProblemPlusJSONResponse) VisitBeginTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type BeginTotpSetup429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response BeginTotpSetup429ApplicationProblemPlusJSONResponse) VisitBeginTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotpSetupRequestObject struct {
+	Params ConfirmTotpSetupParams
+	Body   *ConfirmTotpSetupJSONRequestBody
+}
+
+type ConfirmTotpSetupResponseObject interface {
+	VisitConfirmTotpSetupResponse(w http.ResponseWriter) error
+}
+
+type ConfirmTotpSetup200ResponseHeaders struct {
+	SetCookie *string
+}
+
+type ConfirmTotpSetup200JSONResponse struct {
+	Body    TotpSetupResult
+	Headers ConfirmTotpSetup200ResponseHeaders
+}
+
+func (response ConfirmTotpSetup200JSONResponse) VisitConfirmTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.SetCookie != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Set-Cookie", *response.Headers.SetCookie, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "string", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Set-Cookie: %w", err)
+			}
+			w.Header().Set("Set-Cookie", v)
+		}
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotpSetup400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmTotpSetup400ApplicationProblemPlusJSONResponse) VisitConfirmTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotpSetup401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmTotpSetup401ApplicationProblemPlusJSONResponse) VisitConfirmTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotpSetup409ApplicationProblemPlusJSONResponse struct {
+	ConflictApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmTotpSetup409ApplicationProblemPlusJSONResponse) VisitConfirmTotpSetupResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ConflictApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(409)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ConfirmTotpSetup429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ConfirmTotpSetup429ApplicationProblemPlusJSONResponse) VisitConfirmTotpSetupResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
@@ -2455,6 +4500,80 @@ func (response GetMe401ApplicationProblemPlusJSONResponse) VisitGetMeResponse(w 
 	return err
 }
 
+type ChangePasswordRequestObject struct {
+	Params ChangePasswordParams
+	Body   *ChangePasswordJSONRequestBody
+}
+
+type ChangePasswordResponseObject interface {
+	VisitChangePasswordResponse(w http.ResponseWriter) error
+}
+
+type ChangePassword204Response struct {
+}
+
+func (response ChangePassword204Response) VisitChangePasswordResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type ChangePassword400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response ChangePassword400ApplicationProblemPlusJSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangePassword401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ChangePassword401ApplicationProblemPlusJSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ChangePassword429ApplicationProblemPlusJSONResponse struct {
+	TooManyRequestsApplicationProblemPlusJSONResponse
+}
+
+func (response ChangePassword429ApplicationProblemPlusJSONResponse) VisitChangePasswordResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.RetryAfter != nil {
+		{
+			v, err := runtime.StyleParamWithOptions("simple", false, "Retry-After", *response.Headers.RetryAfter, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationHeader, Type: "integer", Format: ""})
+			if err != nil {
+				return fmt.Errorf("error styling response header Retry-After: %w", err)
+			}
+			w.Header().Set("Retry-After", v)
+		}
+	}
+	w.WriteHeader(429)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type EndSessionRequestObject struct {
 	Id     SessionId `json:"id"`
 	Params EndSessionParams
@@ -2558,6 +4677,195 @@ func (response GetSession404ApplicationProblemPlusJSONResponse) VisitGetSessionR
 	return err
 }
 
+type ListTokensRequestObject struct {
+}
+
+type ListTokensResponseObject interface {
+	VisitListTokensResponse(w http.ResponseWriter) error
+}
+
+type ListTokens200JSONResponse []AccessToken
+
+func (response ListTokens200JSONResponse) VisitListTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTokens401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response ListTokens401ApplicationProblemPlusJSONResponse) VisitListTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListTokens403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response ListTokens403ApplicationProblemPlusJSONResponse) VisitListTokensResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateTokenRequestObject struct {
+	Params CreateTokenParams
+	Body   *CreateTokenJSONRequestBody
+}
+
+type CreateTokenResponseObject interface {
+	VisitCreateTokenResponse(w http.ResponseWriter) error
+}
+
+type CreateToken201JSONResponse CreatedToken
+
+func (response CreateToken201JSONResponse) VisitCreateTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateToken400ApplicationProblemPlusJSONResponse struct {
+	BadRequestApplicationProblemPlusJSONResponse
+}
+
+func (response CreateToken400ApplicationProblemPlusJSONResponse) VisitCreateTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.BadRequestApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(400)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateToken401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response CreateToken401ApplicationProblemPlusJSONResponse) VisitCreateTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateToken403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response CreateToken403ApplicationProblemPlusJSONResponse) VisitCreateTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeTokenRequestObject struct {
+	Id     TokenId `json:"id"`
+	Params RevokeTokenParams
+}
+
+type RevokeTokenResponseObject interface {
+	VisitRevokeTokenResponse(w http.ResponseWriter) error
+}
+
+type RevokeToken204Response struct {
+}
+
+func (response RevokeToken204Response) VisitRevokeTokenResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type RevokeToken401ApplicationProblemPlusJSONResponse struct {
+	UnauthorizedApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeToken401ApplicationProblemPlusJSONResponse) VisitRevokeTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.UnauthorizedApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(401)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeToken403ApplicationProblemPlusJSONResponse struct {
+	ForbiddenApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeToken403ApplicationProblemPlusJSONResponse) VisitRevokeTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.ForbiddenApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(403)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RevokeToken404ApplicationProblemPlusJSONResponse struct {
+	NotFoundApplicationProblemPlusJSONResponse
+}
+
+func (response RevokeToken404ApplicationProblemPlusJSONResponse) VisitRevokeTokenResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := runtime.JSONMarshalWrite(&buf, response.NotFoundApplicationProblemPlusJSONResponse); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	w.WriteHeader(404)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 // StrictServerInterface represents all server handlers.
 type StrictServerInterface interface {
 	// GetHealth Liveness
@@ -2566,21 +4874,51 @@ type StrictServerInterface interface {
 	// GetReadiness Readiness
 	// (GET /readyz)
 	GetReadiness(ctx context.Context, request GetReadinessRequestObject) (GetReadinessResponseObject, error)
+	// AdminListUsers Every account
+	// (GET /v1/admin/users)
+	AdminListUsers(ctx context.Context, request AdminListUsersRequestObject) (AdminListUsersResponseObject, error)
+	// AdminCreateUser Create an account with its own organization
+	// (POST /v1/admin/users)
+	AdminCreateUser(ctx context.Context, request AdminCreateUserRequestObject) (AdminCreateUserResponseObject, error)
+	// AdminDeleteUser Delete an account, its organization, tokens and devices
+	// (DELETE /v1/admin/users/{id})
+	AdminDeleteUser(ctx context.Context, request AdminDeleteUserRequestObject) (AdminDeleteUserResponseObject, error)
+	// AdminDisableUser Lock an account
+	// (POST /v1/admin/users/{id}/disable)
+	AdminDisableUser(ctx context.Context, request AdminDisableUserRequestObject) (AdminDisableUserResponseObject, error)
+	// AdminEnableUser Unlock an account
+	// (POST /v1/admin/users/{id}/enable)
+	AdminEnableUser(ctx context.Context, request AdminEnableUserRequestObject) (AdminEnableUserResponseObject, error)
+	// AdminResetPassword Set a temporary password
+	// (POST /v1/admin/users/{id}/password)
+	AdminResetPassword(ctx context.Context, request AdminResetPasswordRequestObject) (AdminResetPasswordResponseObject, error)
+	// AdminResetTotp Turn TOTP off so that the user sets it up again
+	// (POST /v1/admin/users/{id}/totp/reset)
+	AdminResetTotp(ctx context.Context, request AdminResetTotpRequestObject) (AdminResetTotpResponseObject, error)
 	// EnrollDevice Register a Mac with its public key
 	// (POST /v1/agent/enroll)
 	EnrollDevice(ctx context.Context, request EnrollDeviceRequestObject) (EnrollDeviceResponseObject, error)
 	// PreviewEnrollment Show what an enrollment token belongs to
 	// (POST /v1/agent/enroll/preview)
 	PreviewEnrollment(ctx context.Context, request PreviewEnrollmentRequestObject) (PreviewEnrollmentResponseObject, error)
-	// Login Check email and password (first factor)
+	// Login Check username and password (first factor)
 	// (POST /v1/auth/login)
 	Login(ctx context.Context, request LoginRequestObject) (LoginResponseObject, error)
 	// Logout End the web session
 	// (POST /v1/auth/logout)
 	Logout(ctx context.Context, request LogoutRequestObject) (LogoutResponseObject, error)
+	// RecoverPassword Set a new password with a recovery code (forgot password)
+	// (POST /v1/auth/recover)
+	RecoverPassword(ctx context.Context, request RecoverPasswordRequestObject) (RecoverPasswordResponseObject, error)
 	// VerifyTotp Check the TOTP code (second factor)
 	// (POST /v1/auth/totp)
 	VerifyTotp(ctx context.Context, request VerifyTotpRequestObject) (VerifyTotpResponseObject, error)
+	// BeginTotpSetup Start setting up TOTP
+	// (POST /v1/auth/totp/setup)
+	BeginTotpSetup(ctx context.Context, request BeginTotpSetupRequestObject) (BeginTotpSetupResponseObject, error)
+	// ConfirmTotpSetup Finish setting up TOTP and sign in
+	// (POST /v1/auth/totp/setup/confirm)
+	ConfirmTotpSetup(ctx context.Context, request ConfirmTotpSetupRequestObject) (ConfirmTotpSetupResponseObject, error)
 	// ListDevices Devices of the organization
 	// (GET /v1/devices)
 	ListDevices(ctx context.Context, request ListDevicesRequestObject) (ListDevicesResponseObject, error)
@@ -2599,12 +4937,24 @@ type StrictServerInterface interface {
 	// GetMe The signed-in user and organization
 	// (GET /v1/me)
 	GetMe(ctx context.Context, request GetMeRequestObject) (GetMeResponseObject, error)
+	// ChangePassword Change the signed-in user's password
+	// (POST /v1/me/password)
+	ChangePassword(ctx context.Context, request ChangePasswordRequestObject) (ChangePasswordResponseObject, error)
 	// EndSession End a session
 	// (DELETE /v1/sessions/{id})
 	EndSession(ctx context.Context, request EndSessionRequestObject) (EndSessionResponseObject, error)
 	// GetSession One session
 	// (GET /v1/sessions/{id})
 	GetSession(ctx context.Context, request GetSessionRequestObject) (GetSessionResponseObject, error)
+	// ListTokens Access tokens of the organization, newest first
+	// (GET /v1/tokens)
+	ListTokens(ctx context.Context, request ListTokensRequestObject) (ListTokensResponseObject, error)
+	// CreateToken Create an access token for one Mac
+	// (POST /v1/tokens)
+	CreateToken(ctx context.Context, request CreateTokenRequestObject) (CreateTokenResponseObject, error)
+	// RevokeToken Revoke a token
+	// (DELETE /v1/tokens/{id})
+	RevokeToken(ctx context.Context, request RevokeTokenRequestObject) (RevokeTokenResponseObject, error)
 }
 
 // StrictHandlerFunc and StrictMiddlewareFunc are type aliases rather than
@@ -2690,6 +5040,205 @@ func (sh *strictHandler) GetReadiness(w http.ResponseWriter, r *http.Request) {
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(GetReadinessResponseObject); ok {
 		if err := validResponse.VisitGetReadinessResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminListUsers operation middleware
+func (sh *strictHandler) AdminListUsers(w http.ResponseWriter, r *http.Request) {
+	var request AdminListUsersRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AdminListUsers(ctx, request.(AdminListUsersRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminListUsers")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminListUsersResponseObject); ok {
+		if err := validResponse.VisitAdminListUsersResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminCreateUser operation middleware
+func (sh *strictHandler) AdminCreateUser(w http.ResponseWriter, r *http.Request, params AdminCreateUserParams) {
+	var request AdminCreateUserRequestObject
+
+	request.Params = params
+
+	var body AdminCreateUserJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AdminCreateUser(ctx, request.(AdminCreateUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminCreateUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminCreateUserResponseObject); ok {
+		if err := validResponse.VisitAdminCreateUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminDeleteUser operation middleware
+func (sh *strictHandler) AdminDeleteUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminDeleteUserParams) {
+	var request AdminDeleteUserRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AdminDeleteUser(ctx, request.(AdminDeleteUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminDeleteUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminDeleteUserResponseObject); ok {
+		if err := validResponse.VisitAdminDeleteUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminDisableUser operation middleware
+func (sh *strictHandler) AdminDisableUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminDisableUserParams) {
+	var request AdminDisableUserRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AdminDisableUser(ctx, request.(AdminDisableUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminDisableUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminDisableUserResponseObject); ok {
+		if err := validResponse.VisitAdminDisableUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminEnableUser operation middleware
+func (sh *strictHandler) AdminEnableUser(w http.ResponseWriter, r *http.Request, id UserId, params AdminEnableUserParams) {
+	var request AdminEnableUserRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AdminEnableUser(ctx, request.(AdminEnableUserRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminEnableUser")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminEnableUserResponseObject); ok {
+		if err := validResponse.VisitAdminEnableUserResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminResetPassword operation middleware
+func (sh *strictHandler) AdminResetPassword(w http.ResponseWriter, r *http.Request, id UserId, params AdminResetPasswordParams) {
+	var request AdminResetPasswordRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	var body AdminResetPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AdminResetPassword(ctx, request.(AdminResetPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminResetPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminResetPasswordResponseObject); ok {
+		if err := validResponse.VisitAdminResetPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// AdminResetTotp operation middleware
+func (sh *strictHandler) AdminResetTotp(w http.ResponseWriter, r *http.Request, id UserId, params AdminResetTotpParams) {
+	var request AdminResetTotpRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.AdminResetTotp(ctx, request.(AdminResetTotpRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "AdminResetTotp")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(AdminResetTotpResponseObject); ok {
+		if err := validResponse.VisitAdminResetTotpResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -2822,6 +5371,39 @@ func (sh *strictHandler) Logout(w http.ResponseWriter, r *http.Request, params L
 	}
 }
 
+// RecoverPassword operation middleware
+func (sh *strictHandler) RecoverPassword(w http.ResponseWriter, r *http.Request, params RecoverPasswordParams) {
+	var request RecoverPasswordRequestObject
+
+	request.Params = params
+
+	var body RecoverPasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RecoverPassword(ctx, request.(RecoverPasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RecoverPassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RecoverPasswordResponseObject); ok {
+		if err := validResponse.VisitRecoverPasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // VerifyTotp operation middleware
 func (sh *strictHandler) VerifyTotp(w http.ResponseWriter, r *http.Request, params VerifyTotpParams) {
 	var request VerifyTotpRequestObject
@@ -2848,6 +5430,65 @@ func (sh *strictHandler) VerifyTotp(w http.ResponseWriter, r *http.Request, para
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(VerifyTotpResponseObject); ok {
 		if err := validResponse.VisitVerifyTotpResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// BeginTotpSetup operation middleware
+func (sh *strictHandler) BeginTotpSetup(w http.ResponseWriter, r *http.Request, params BeginTotpSetupParams) {
+	var request BeginTotpSetupRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.BeginTotpSetup(ctx, request.(BeginTotpSetupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "BeginTotpSetup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(BeginTotpSetupResponseObject); ok {
+		if err := validResponse.VisitBeginTotpSetupResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ConfirmTotpSetup operation middleware
+func (sh *strictHandler) ConfirmTotpSetup(w http.ResponseWriter, r *http.Request, params ConfirmTotpSetupParams) {
+	var request ConfirmTotpSetupRequestObject
+
+	request.Params = params
+
+	var body ConfirmTotpSetupJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ConfirmTotpSetup(ctx, request.(ConfirmTotpSetupRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ConfirmTotpSetup")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ConfirmTotpSetupResponseObject); ok {
+		if err := validResponse.VisitConfirmTotpSetupResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -3024,6 +5665,39 @@ func (sh *strictHandler) GetMe(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// ChangePassword operation middleware
+func (sh *strictHandler) ChangePassword(w http.ResponseWriter, r *http.Request, params ChangePasswordParams) {
+	var request ChangePasswordRequestObject
+
+	request.Params = params
+
+	var body ChangePasswordJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ChangePassword(ctx, request.(ChangePasswordRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ChangePassword")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ChangePasswordResponseObject); ok {
+		if err := validResponse.VisitChangePasswordResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // EndSession operation middleware
 func (sh *strictHandler) EndSession(w http.ResponseWriter, r *http.Request, id SessionId, params EndSessionParams) {
 	var request EndSessionRequestObject
@@ -3077,80 +5751,200 @@ func (sh *strictHandler) GetSession(w http.ResponseWriter, r *http.Request, id S
 	}
 }
 
+// ListTokens operation middleware
+func (sh *strictHandler) ListTokens(w http.ResponseWriter, r *http.Request) {
+	var request ListTokensRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.ListTokens(ctx, request.(ListTokensRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListTokens")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListTokensResponseObject); ok {
+		if err := validResponse.VisitListTokensResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateToken operation middleware
+func (sh *strictHandler) CreateToken(w http.ResponseWriter, r *http.Request, params CreateTokenParams) {
+	var request CreateTokenRequestObject
+
+	request.Params = params
+
+	var body CreateTokenJSONRequestBody
+	if err := runtime.BindJSONBody(r, &body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.CreateToken(ctx, request.(CreateTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateTokenResponseObject); ok {
+		if err := validResponse.VisitCreateTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RevokeToken operation middleware
+func (sh *strictHandler) RevokeToken(w http.ResponseWriter, r *http.Request, id TokenId, params RevokeTokenParams) {
+	var request RevokeTokenRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request any) (any, error) {
+		return sh.ssi.RevokeToken(ctx, request.(RevokeTokenRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RevokeToken")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RevokeTokenResponseObject); ok {
+		if err := validResponse.VisitRevokeTokenResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // Base64 encoded, compressed with deflate, json marshaled OpenAPI spec.
 // Stored as a slice of fixed-width chunks rather than one concatenated
 // const string: with thousands of chunks the chained `+` fold is several
 // times slower for the Go compiler than parsing a slice literal.
 var swaggerSpec = []string{
-	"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",
-	"ujoW94v/HQA=",
+	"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",
+	"xX8PAA==",
 }
 
 // decodeSpec returns the embedded OpenAPI spec as raw JSON bytes,

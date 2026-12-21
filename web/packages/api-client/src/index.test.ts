@@ -28,13 +28,16 @@ const problem = (
     headers,
   );
 
-const me = { user: { id: '0192', email: 'a@b.c' }, org: { id: '0193', name: 'o' } };
+const me = {
+  user: { id: '0192', username: 'a', email: null, is_platform_admin: false, must_change_password: false },
+  org: { id: '0193', name: 'o' },
+};
 
 describe('createApiClient headers', () => {
   it('adds X-RDesk-Request to requests that are not GET', async () => {
     const { seen, fetch } = fakeServer(() => json(200, { mfa_required: true }));
     const api = createApiClient({ baseUrl: 'http://localhost', fetch });
-    await api.POST('/v1/auth/login', { body: { email: 'a@b.c', password: 'p' } });
+    await api.POST('/v1/auth/login', { body: { username: 'a', password: 'p' } });
     await api.DELETE('/v1/sessions/{id}', { params: { path: { id: 's1' } } });
     await api.PATCH('/v1/devices/{id}', { params: { path: { id: 'd1' } }, body: { name: 'n' } });
     expect(seen.map((s) => [s.method, s.headers.get('X-RDesk-Request')])).toEqual([
@@ -48,7 +51,7 @@ describe('createApiClient headers', () => {
     const { seen, fetch } = fakeServer(() => json(200, me));
     const api = createApiClient({ baseUrl: 'http://localhost', fetch });
     const data = await unwrap(api.GET('/v1/me'));
-    expect(data.user.email).toBe('a@b.c');
+    expect(data.user.username).toBe('a');
     expect(seen[0]?.headers.has('X-RDesk-Request')).toBe(false);
     expect(seen[0]?.credentials).toBe('same-origin');
   });
@@ -113,7 +116,7 @@ describe('unauthenticated event', () => {
     expect(listener).toHaveBeenCalledTimes(1);
 
     next = problem(401, 'invalid_credentials');
-    await api.POST('/v1/auth/login', { body: { email: 'a@b.c', password: 'bad' } }).catch(() => {});
+    await api.POST('/v1/auth/login', { body: { username: 'a', password: 'bad' } }).catch(() => {});
     next = problem(403, 'forbidden');
     await api.GET('/v1/me').catch(() => {});
     expect(listener).toHaveBeenCalledTimes(1);

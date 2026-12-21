@@ -15,6 +15,15 @@ type Principal struct {
 	SessionID uuid.UUID
 	// MFAPassed is false between the password and the TOTP step.
 	MFAPassed bool
+	// PlatformAdmin manages accounts and may not use devices, tokens or sessions (ADR-0015).
+	PlatformAdmin bool
+	// MustChangePassword limits the session to changing the password until it is done.
+	MustChangePassword bool
+}
+
+// MayUseDevices reports whether the caller may reach devices, tokens and remote sessions.
+func (p Principal) MayUseDevices() bool {
+	return p.MFAPassed && !p.PlatformAdmin && !p.MustChangePassword
 }
 
 type ctxKey struct{}

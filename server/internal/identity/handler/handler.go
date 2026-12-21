@@ -7,8 +7,6 @@ import (
 	"net/http"
 	"strings"
 
-	openapi_types "github.com/oapi-codegen/runtime/types"
-
 	api "github.com/quocthinhlk/rdesk/server/gen/api"
 	"github.com/quocthinhlk/rdesk/server/internal/identity/service"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/apperr"
@@ -51,11 +49,36 @@ func metaFrom(ctx context.Context) service.RequestMeta {
 
 // publicOps need no session.
 var publicOps = map[string]bool{
-	"Login": true, "PreviewEnrollment": true, "EnrollDevice": true, "GetHealth": true, "GetReadiness": true,
+	"Login": true, "RecoverPassword": true, "PreviewEnrollment": true, "EnrollDevice": true,
+	"GetHealth": true, "GetReadiness": true,
 }
 
 // preMFAOps accept a session that has passed the password but not the TOTP step.
-var preMFAOps = map[string]bool{"VerifyTotp": true, "Logout": true}
+var preMFAOps = map[string]bool{"VerifyTotp": true, "BeginTotpSetup": true, "ConfirmTotpSetup": true, "Logout": true}
+
+// accountOps concern the signed-in account itself: every signed-in user may call them, even while
+// a password change is pending.
+var accountOps = map[string]bool{"GetMe": true, "ChangePassword": true, "Logout": true}
+
+// isAdminOp: the platform administration operations (ADR-0015).
+func isAdminOp(operationID string) bool { return strings.HasPrefix(operationID, "Admin") }
+
+var errForbidden = apperr.New(apperr.KindForbidden, "forbidden", "Not allowed for this account.")
+
+// authorize applies the account rules to a session that passed MFA: a pending password change
+// allows only accountOps; admin operations need the platform administrator, who may use nothing
+// else (no devices, tokens or sessions).
+func authorize(p authz.Principal, operationID string) error {
+	switch {
+	case accountOps[operationID]:
+		return nil
+	case p.MustChangePassword:
+		return service.ErrPasswordChangeRequired
+	case isAdminOp(operationID) != p.PlatformAdmin:
+		return errForbidden
+	}
+	return nil
+}
 
 // Authenticator resolves session tokens; *service.Service implements it.
 type Authenticator interface {
@@ -80,8 +103,14 @@ func RequireSession(auth Authenticator) api.StrictMiddlewareFunc {
 			if err != nil {
 				return nil, err //nolint:wrapcheck // apperr passes through
 			}
-			if !p.MFAPassed && !preMFAOps[operationID] {
+			switch {
+			case preMFAOps[operationID] && !p.MFAPassed:
+			case !p.MFAPassed:
 				return nil, apperr.ErrUnauthenticated
+			default:
+				if err := authorize(p, operationID); err != nil {
+					return nil, err
+				}
 			}
 			return f(authz.WithPrincipal(ctx, p), w, r, req)
 		}
@@ -101,13 +130,13 @@ func (h *Handler) Login(ctx context.Context, req api.LoginRequestObject) (api.Lo
 	if req.Body == nil {
 		return nil, apperr.Invalid("Missing body.")
 	}
-	tok, err := h.svc.Login(ctx, string(req.Body.Email), req.Body.Password, metaFrom(ctx))
+	res, err := h.svc.Login(ctx, req.Body.Username, req.Body.Password, metaFrom(ctx))
 	if err != nil {
 		return nil, err //nolint:wrapcheck // apperr passes through
 	}
-	cookie := sessionCookie(tok.Token)
+	cookie := sessionCookie(res.Token)
 	return api.Login200JSONResponse{
-		Body:    api.LoginResponse{MfaRequired: true},
+		Body:    api.LoginResponse{MfaRequired: true, TotpSetupRequired: res.TOTPSetupRequired},
 		Headers: api.Login200ResponseHeaders{SetCookie: &cookie},
 	}, nil
 }
@@ -158,7 +187,10 @@ func (h *Handler) GetMe(ctx context.Context, _ api.GetMeRequestObject) (api.GetM
 func toAPI(me service.Me) api.Me {
 	var out api.Me
 	out.User.Id = me.UserID
-	out.User.Email = openapi_types.Email(me.Email)
+	out.User.Username = me.Username
+	out.User.Email = me.Email
+	out.User.IsPlatformAdmin = me.PlatformAdmin
+	out.User.MustChangePassword = me.MustChangePassword
 	out.Org.Id = me.OrgID
 	out.Org.Name = me.OrgName
 	return out

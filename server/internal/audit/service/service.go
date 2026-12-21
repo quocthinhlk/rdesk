@@ -23,6 +23,13 @@ const (
 	ActionTOTPReset       = "user.totp_reset"
 	ActionPasswordReset   = "user.password_reset"
 	ActionSessionsRevoked = "user.sessions_revoked"
+	ActionPasswordChanged = "user.password_changed"
+	ActionPasswordRecover = "user.password_recovered"
+	ActionRecoverFailure  = "auth.recover.failure"
+	ActionTOTPEnabled     = "user.totp_enabled"
+	ActionUserDisabled    = "user.disabled"
+	ActionUserEnabled     = "user.enabled"
+	ActionUserDeleted     = "user.deleted"
 
 	ActionTokenCreated   = "token.created"
 	ActionTokenRevoked   = "token.revoked"

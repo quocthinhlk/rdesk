@@ -22,20 +22,26 @@ type Querier interface {
 	GetDevice(ctx context.Context, arg GetDeviceParams) (Device, error)
 	// Agent authentication: the agent only knows its device ID.
 	GetDeviceForAuth(ctx context.Context, id uuid.UUID) (Device, error)
+	GetEnrollmentToken(ctx context.Context, arg GetEnrollmentTokenParams) (EnrollmentToken, error)
 	IncrementEnrollmentTokenUse(ctx context.Context, arg IncrementEnrollmentTokenUseParams) error
+	ListDeviceIDs(ctx context.Context, orgID uuid.UUID) ([]uuid.UUID, error)
 	ListDevices(ctx context.Context, orgID uuid.UUID) ([]Device, error)
 	ListEnrollmentTokens(ctx context.Context, orgID uuid.UUID) ([]EnrollmentToken, error)
+	// Tokens with the newest device each one enrolled (a web token enrolls at most one).
+	ListEnrollmentTokensWithDevice(ctx context.Context, orgID uuid.UUID) ([]ListEnrollmentTokensWithDeviceRow, error)
 	// Gateway start-up: devices that connected before this process started, across organizations.
 	ListSeenDevices(ctx context.Context) ([]Device, error)
 	// Enroll: the row stays locked until the transaction ends, so concurrent requests are checked
 	// one after another against the real used_count.
 	LockEnrollmentTokenByHash(ctx context.Context, tokenHash []byte) (LockEnrollmentTokenByHashRow, error)
-	// Preview: no lock, nothing is consumed. The creator's email is for the masked display only.
+	// Preview: no lock, nothing is consumed. The creator's username is for the masked display only.
 	PreviewEnrollmentToken(ctx context.Context, tokenHash []byte) (PreviewEnrollmentTokenRow, error)
 	RenameDevice(ctx context.Context, arg RenameDeviceParams) (Device, error)
 	// A revoked device stays revoked; the row keeps its public key so that a later connection can be
 	// told apart from an unknown device.
 	RevokeDevice(ctx context.Context, arg RevokeDeviceParams) (Device, error)
+	// Revoking a token ends the access of the devices it enrolled (ADR-0016).
+	RevokeDevicesOfToken(ctx context.Context, arg RevokeDevicesOfTokenParams) ([]uuid.UUID, error)
 	RevokeEnrollmentToken(ctx context.Context, arg RevokeEnrollmentTokenParams) (int64, error)
 	// Gateway: the agent was heard from. Empty versions keep what is stored.
 	TouchDevice(ctx context.Context, arg TouchDeviceParams) error

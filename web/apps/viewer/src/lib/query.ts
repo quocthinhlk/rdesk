@@ -20,4 +20,6 @@ export const queryKeys = {
   devices: ['devices'] as const,
   device: (id: string) => ['devices', id] as const,
   session: (id: string) => ['sessions', id] as const,
+  tokens: ['tokens'] as const,
+  adminUsers: ['admin', 'users'] as const,
 };

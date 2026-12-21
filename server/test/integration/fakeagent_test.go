@@ -46,7 +46,7 @@ type rig struct {
 func startAgent(t *testing.T, mod func(*fakeagent.Config), env ...string) *rig {
 	t.Helper()
 	e := testkit.New(t, env...)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	tok, _ := newToken(t, e, u, tokenOpts{ttl: hours(1)})
 	cfg := fakeagent.Config{
 		Server: e.Server.URL, Token: tok, StateDir: t.TempDir(), Sandbox: filepath.Join(t.TempDir(), "sandbox"),

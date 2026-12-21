@@ -1,5 +1,6 @@
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@rdesk/ui';
 import { Laptop } from 'lucide-react';
+import { Link } from 'react-router';
 import { t } from '../strings/index.ts';
 
 export function EmptyState() {
@@ -17,9 +18,9 @@ export function EmptyState() {
         <ol className="flex list-decimal flex-col gap-3 pl-5 text-sm">
           <li>
             {e.step1}
-            <pre className="mt-2 overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
-              <code>{e.step1Command}</code>
-            </pre>
+            <Link to="/tokens" className="mt-2 block font-medium text-primary underline-offset-4 hover:underline">
+              {e.step1Link}
+            </Link>
           </li>
           <li>{e.step2}</li>
           <li>{e.step3}</li>

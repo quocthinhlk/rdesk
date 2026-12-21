@@ -73,7 +73,7 @@ func (h *Handler) PreviewEnrollment(ctx context.Context, req api.PreviewEnrollme
 		return nil, err //nolint:wrapcheck // apperr passes through
 	}
 	return api.PreviewEnrollment200JSONResponse{
-		OrgName: p.OrgName, AccountEmailMasked: p.AccountEmailMasked, ExpiresAt: utc(p.ExpiresAt),
+		OrgName: p.OrgName, AccountMasked: p.AccountMasked, ExpiresAt: utc(p.ExpiresAt),
 	}, nil
 }
 
@@ -156,7 +156,7 @@ func (h *Handler) toAPI(ctx context.Context, d service.Device) api.Device {
 	}
 	out := api.Device{
 		Id: d.ID, Name: d.Name, Platform: api.DevicePlatform(d.Platform), OsVersion: d.OSVersion,
-		AgentVersion: d.AgentVersion, Status: api.DeviceStatus(d.Status),
+		AgentVersion: d.AgentVersion, Status: api.DeviceStatus(d.Status), AccessExpiresAt: utc(d.AccessExpiresAt),
 		Presence: api.Presence{State: api.Unknown, Since: since.UTC(), LastSeenAt: utc(d.LastSeenAt)},
 	}
 	if h.enrich == nil {

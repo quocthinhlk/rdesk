@@ -10,6 +10,10 @@ export type Device = Schemas['Device'];
 export type ActiveSession = Schemas['ActiveSession'];
 export type SessionGrant = Schemas['SessionGrant'];
 export type Session = Schemas['Session'];
+export type AccessToken = Schemas['AccessToken'];
+export type TokenDuration = Schemas['TokenDuration'];
+export type AdminUser = Schemas['AdminUser'];
+export type TotpSetup = Schemas['TotpSetup'];
 
 /** Header that every request other than GET must carry (CLAUDE.md §7.8). */
 export const csrfHeader = 'X-RDesk-Request';

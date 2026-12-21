@@ -39,6 +39,7 @@ type Device struct {
 	CreatedAt          time.Time
 	LastSeenAt         *time.Time
 	RevokedAt          *time.Time
+	AccessExpiresAt    *time.Time
 }
 
 type EnrollmentToken struct {
@@ -84,18 +85,22 @@ type RemoteSession struct {
 }
 
 type User struct {
-	ID                uuid.UUID
-	Email             string
-	PasswordHash      string
-	TotpSecretEnc     []byte
-	TotpEnabled       bool
-	TotpLastStep      int64
-	RecoveryCodesHash [][]byte
-	FailedLogins      int32
-	LockedUntil       *time.Time
-	CreatedAt         time.Time
-	LastLoginAt       *time.Time
-	DisabledAt        *time.Time
+	ID                 uuid.UUID
+	Email              *string
+	PasswordHash       string
+	TotpSecretEnc      []byte
+	TotpEnabled        bool
+	TotpLastStep       int64
+	RecoveryCodesHash  [][]byte
+	FailedLogins       int32
+	LockedUntil        *time.Time
+	CreatedAt          time.Time
+	LastLoginAt        *time.Time
+	DisabledAt         *time.Time
+	Username           string
+	IsPlatformAdmin    bool
+	MustChangePassword bool
+	TotpPendingEnc     []byte
 }
 
 type WebSession struct {

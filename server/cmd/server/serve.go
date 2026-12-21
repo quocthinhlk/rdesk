@@ -15,6 +15,7 @@ import (
 	deviceshandler "github.com/quocthinhlk/rdesk/server/internal/devices/handler"
 	"github.com/quocthinhlk/rdesk/server/internal/gateway"
 	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
+	identitysvc "github.com/quocthinhlk/rdesk/server/internal/identity/service"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/clock"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/db"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/log"
@@ -66,6 +67,16 @@ func serve(ctx context.Context, e *env, role app.Role) error {
 	svcs, err := app.NewServices(pool, clk, cfg.DataKeyBytes, app.DefaultServicesConfig(cfg), reg)
 	if err != nil {
 		return err
+	}
+	// ADR-0015: a fresh installation gets admin/123456, to be changed at the first sign-in. The
+	// password is never logged (CLAUDE.md §7.3); docs/ops tells the operator what it is.
+	created, err := svcs.Identity.EnsurePlatformAdmin(ctx)
+	if err != nil {
+		return err
+	}
+	if created {
+		logger.WarnContext(ctx, "created the default platform administrator; sign in at /login now and change its password",
+			"username", identitysvc.SeedAdminUsername)
 	}
 	opts := app.Options{
 		Config: cfg, Logger: logger, Metrics: reg, DB: pool, Role: role,

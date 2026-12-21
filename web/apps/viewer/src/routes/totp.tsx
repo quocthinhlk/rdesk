@@ -2,7 +2,7 @@ import { Button, Input, Label } from '@rdesk/ui';
 import { LoaderCircle } from 'lucide-react';
 import { type FormEvent, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
-import type { FromState } from '../auth/guards.tsx';
+import { type FromState, landing } from '../auth/guards.tsx';
 import { OtpInput } from '../components/otp-input.tsx';
 import { AuthLayout, FormAlert } from '../layout/auth-layout.tsx';
 import { api, errorMessage, isApiError } from '../lib/api.ts';
@@ -28,8 +28,13 @@ export function TotpPage() {
     try {
       const { data } = await api.POST('/v1/auth/totp', { body: { code: value } });
       queryClient.setQueryData(queryKeys.me, data ?? null);
-      navigate(from ?? '/', { replace: true });
+      const target = data ? landing(data) : '/';
+      navigate(from && target === '/devices' ? from : target, { replace: true });
     } catch (err) {
+      if (isApiError(err, 'totp_setup_required')) {
+        navigate('/login/totp-setup', { replace: true, state: { from } satisfies FromState });
+        return;
+      }
       if (isApiError(err, 'unauthenticated')) {
         // The 5-minute password step expired, or this page was opened directly.
         navigate('/login', { replace: true, state: { from, notice: 'expired' } satisfies FromState });

@@ -24,6 +24,10 @@ overrides:
           type: "*netip.Addr"
       - db_type: citext
         go_type: string
+      - db_type: citext
+        nullable: true
+        go_type:
+          type: "*string"
       - db_type: jsonb
         go_type: encoding/json.RawMessage
 sql:

@@ -52,7 +52,7 @@ func code(t *testing.T) string {
 
 func TestBootstrapAndUserCommands(t *testing.T) {
 	env := adminEnv(t, "dev")
-	bootstrap := []string{"admin", "bootstrap", "--email", "owner@example.com", "--org-name", "Home", "--totp-secret", devSecret}
+	bootstrap := []string{"admin", "bootstrap", "--username", "owner", "--org-name", "Home", "--totp-secret", devSecret}
 
 	// A wrong code three times: nothing is saved.
 	rc, _, errOut := runIn(t, env, "a-good-password\n000000\n000000\n000000\n", bootstrap...)
@@ -64,7 +64,7 @@ func TestBootstrapAndUserCommands(t *testing.T) {
 	if rc != 0 {
 		t.Fatalf("bootstrap: rc %d, stderr %q", rc, errOut)
 	}
-	for _, want := range []string{"otpauth://totp/RDesk:owner@example.com?", "secret=" + devSecret, "█", "Created organization Home"} {
+	for _, want := range []string{"otpauth://totp/RDesk:owner?", "secret=" + devSecret, "█", "Created organization Home"} {
 		if !strings.Contains(out, want) {
 			t.Errorf("output lacks %q", want)
 		}
@@ -82,26 +82,26 @@ func TestBootstrapAndUserCommands(t *testing.T) {
 	if rc, _, errOut := runIn(t, env, "", bootstrap...); rc != 1 || !strings.Contains(errOut, "already exists") {
 		t.Fatalf("second bootstrap: rc %d %q", rc, errOut)
 	}
-	if rc, _, errOut := runIn(t, env, "short\n", "admin", "user", "reset-password", "--email", "owner@example.com"); rc != 1 || !strings.Contains(errOut, "at least 8") {
+	if rc, _, errOut := runIn(t, env, "short\n", "admin", "user", "reset-password", "--username", "owner"); rc != 1 || !strings.Contains(errOut, "at least 8") {
 		t.Fatalf("short password: rc %d %q", rc, errOut)
 	}
-	if rc, out, errOut := runIn(t, env, "another-password\n", "admin", "user", "reset-password", "--email", "owner@example.com"); rc != 0 || !strings.Contains(out, "reset") {
+	if rc, out, errOut := runIn(t, env, "another-password\n", "admin", "user", "reset-password", "--username", "owner"); rc != 0 || !strings.Contains(out, "reset") {
 		t.Fatalf("reset-password: rc %d %q", rc, errOut)
 	}
-	if rc, out, errOut := runIn(t, env, "", "admin", "user", "sessions", "revoke-all", "--email", "owner@example.com"); rc != 0 || !strings.Contains(out, "Revoked 0 session(s)") {
+	if rc, out, errOut := runIn(t, env, "", "admin", "user", "sessions", "revoke-all", "--username", "owner"); rc != 0 || !strings.Contains(out, "Revoked 0 session(s)") {
 		t.Fatalf("revoke-all: rc %d %q %q", rc, out, errOut)
 	}
-	if rc, out, errOut := runIn(t, env, code(t)+"\n", "admin", "user", "reset-totp", "--email", "owner@example.com", "--totp-secret", devSecret); rc != 0 || !strings.Contains(out, "TOTP of owner@example.com replaced") {
+	if rc, out, errOut := runIn(t, env, code(t)+"\n", "admin", "user", "reset-totp", "--username", "owner", "--totp-secret", devSecret); rc != 0 || !strings.Contains(out, "TOTP of owner replaced") {
 		t.Fatalf("reset-totp: rc %d %q", rc, errOut)
 	}
-	if rc, _, errOut := runIn(t, env, "", "admin", "user", "sessions", "revoke-all", "--email", "nobody@example.com"); rc != 1 || !strings.Contains(errOut, "No user") {
+	if rc, _, errOut := runIn(t, env, "", "admin", "user", "sessions", "revoke-all", "--username", "nobody"); rc != 1 || !strings.Contains(errOut, "No user") {
 		t.Fatalf("unknown user: rc %d %q", rc, errOut)
 	}
 }
 
 func TestFixedTOTPSecretOnlyInDev(t *testing.T) {
 	env := adminEnv(t, "prod")
-	rc, out, errOut := runIn(t, env, "a-good-password\n", "admin", "bootstrap", "--email", "o@example.com", "--org-name", "Home", "--totp-secret", devSecret)
+	rc, out, errOut := runIn(t, env, "a-good-password\n", "admin", "bootstrap", "--username", "o1", "--org-name", "Home", "--totp-secret", devSecret)
 	if rc != 1 || !strings.Contains(errOut, "only allowed with RDESK_ENV=dev") || strings.Contains(out, devSecret) {
 		t.Fatalf("rc %d, stderr %q", rc, errOut)
 	}

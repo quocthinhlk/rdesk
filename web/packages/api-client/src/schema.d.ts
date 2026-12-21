@@ -14,9 +14,10 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Check email and password (first factor)
+         * Check username and password (first factor)
          * @description On success the server sets `__Host-rdesk_session` to a short-lived session that only allows
-         *     `POST /v1/auth/totp`. TOTP is always required.
+         *     the TOTP step: `POST /v1/auth/totp`, or, when `totp_setup_required` is true, the two setup
+         *     requests under `/v1/auth/totp/setup`. TOTP is always required.
          */
         post: operations["login"];
         delete?: never;
@@ -40,6 +41,266 @@ export interface paths {
          *     server replaces the session with a new token that is fully signed in.
          */
         post: operations["verifyTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/totp/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start setting up TOTP
+         * @description Requires the session set by `login` for an account without TOTP. Returns a new secret to
+         *     add to an authenticator app. Calling it again replaces the secret.
+         */
+        post: operations["beginTotpSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/totp/setup/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Finish setting up TOTP and sign in
+         * @description Checks a code from the authenticator app against the secret of `beginTotpSetup`. On success
+         *     TOTP is on, the session is replaced by one that is fully signed in, and the recovery codes
+         *     are returned. They are shown once: they are the only way to reset a forgotten password.
+         */
+        post: operations["confirmTotpSetup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/recover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a new password with a recovery code (forgot password)
+         * @description Uses one recovery code up. Every session of the account is signed out; the user then signs
+         *     in with the new password and TOTP. A wrong username or code answers `invalid_recovery`.
+         */
+        post: operations["recoverPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/me/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Change the signed-in user's password
+         * @description Allowed while `must_change_password` is true. Other sessions of the user are signed out.
+         *     A wrong current password answers 400 with `code` `wrong_password`.
+         */
+        post: operations["changePassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Access tokens of the organization, newest first */
+        get: operations["listTokens"];
+        put?: never;
+        /**
+         * Create an access token for one Mac
+         * @description The token string is returned once; the server keeps only its SHA-256.
+         */
+        post: operations["createToken"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tokens/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["TokenId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Revoke a token
+         * @description The Mac that used the token loses access at once: its agent is disconnected with 4403 and
+         *     its session, if any, ends. Revoking a revoked token succeeds.
+         */
+        delete: operations["revokeToken"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every account */
+        get: operations["adminListUsers"];
+        put?: never;
+        /**
+         * Create an account with its own organization
+         * @description The user must change the password at the first sign-in, then set up TOTP.
+         */
+        post: operations["adminCreateUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete an account, its organization, tokens and devices
+         * @description Its Macs are disconnected first. The platform administrator cannot be deleted.
+         */
+        delete: operations["adminDeleteUser"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Set a temporary password
+         * @description Signs the user out everywhere; the user must change it at the next sign-in.
+         */
+        post: operations["adminResetPassword"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/totp/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn TOTP off so that the user sets it up again
+         * @description Removes the secret and the recovery codes and signs the user out everywhere.
+         */
+        post: operations["adminResetTotp"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock an account
+         * @description The user cannot sign in and is signed out everywhere. Devices keep their access.
+         */
+        post: operations["adminDisableUser"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{id}/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Unlock an account
+         * @description Also clears a lock caused by failed sign-ins.
+         */
+        post: operations["adminEnableUser"];
         delete?: never;
         options?: never;
         head?: never;
@@ -327,29 +588,121 @@ export interface components {
             holder?: components["schemas"]["ActiveSession"];
         };
         LoginRequest: {
-            /** Format: email */
-            email: string;
+            username: string;
             password: string;
         };
         LoginResponse: {
             /** @constant */
             mfa_required: true;
+            /** @description The account has no TOTP yet; use `/v1/auth/totp/setup` instead of `/v1/auth/totp`. */
+            totp_setup_required: boolean;
         };
         TotpRequest: {
             code: components["schemas"]["SecondFactorCode"];
         };
         /**
-         * @description A 6-digit TOTP code, or one of the 10 single-use recovery codes printed at bootstrap
+         * @description A 6-digit TOTP code, or one of the 10 single-use recovery codes shown when TOTP was set up
          *     (16 base32 characters, dashes optional, case ignored).
          */
         SecondFactorCode: string;
         TotpCode: string;
+        RecoveryCode: string;
+        NewPassword: string;
+        /** @description 2 to 64 characters among a-z, 0-9, dot, dash and underscore, starting with a letter or digit. Case is ignored. */
+        Username: string;
+        TotpSetup: {
+            /** @description Base32, for typing into the app by hand. */
+            secret: string;
+            otpauth_uri: string;
+            /** @description PNG image of the QR code of `otpauth_uri`, base64. */
+            qr_png: string;
+        };
+        TotpSetupConfirmRequest: {
+            code: components["schemas"]["TotpCode"];
+        };
+        TotpSetupResult: {
+            me: components["schemas"]["Me"];
+            recovery_codes: string[];
+        };
+        RecoverRequest: {
+            username: string;
+            recovery_code: components["schemas"]["RecoveryCode"];
+            new_password: components["schemas"]["NewPassword"];
+        };
+        ChangePasswordRequest: {
+            current_password: string;
+            new_password: components["schemas"]["NewPassword"];
+        };
+        /** @enum {string} */
+        TokenDuration: "1h" | "1d" | "7d" | "30d" | "90d" | "180d" | "1y" | "never";
+        CreateTokenRequest: {
+            label?: string;
+            duration: components["schemas"]["TokenDuration"];
+        };
+        AccessToken: {
+            /** Format: uuid */
+            id: string;
+            label: string;
+            /** Format: date-time */
+            created_at: string;
+            /**
+             * Format: date-time
+             * @description When the Mac loses access; null for a token that never expires.
+             */
+            expires_at: string | null;
+            /**
+             * @description `unused` until a Mac enrolls with it.
+             * @enum {string}
+             */
+            status: "unused" | "active" | "expired" | "revoked";
+            /** @description The Mac that used the token, or null. */
+            device: components["schemas"]["TokenDevice"] | null;
+        };
+        TokenDevice: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+        };
+        CreatedToken: {
+            /** @description Shown once. Typed into the Mac app. */
+            token: string;
+            info: components["schemas"]["AccessToken"];
+        };
+        AdminUser: {
+            /** Format: uuid */
+            id: string;
+            username: string;
+            email: string | null;
+            /** Format: date-time */
+            created_at: string;
+            /** Format: date-time */
+            last_login_at: string | null;
+            disabled: boolean;
+            /** @description Temporarily locked after failed sign-ins. */
+            locked: boolean;
+            totp_enabled: boolean;
+            must_change_password: boolean;
+            is_platform_admin: boolean;
+        };
+        AdminCreateUserRequest: {
+            username: components["schemas"]["Username"];
+            /** Format: email */
+            email?: string;
+            password: components["schemas"]["NewPassword"];
+        };
+        AdminResetPasswordRequest: {
+            password: components["schemas"]["NewPassword"];
+        };
         Me: {
             user: {
                 /** Format: uuid */
                 id: string;
-                /** Format: email */
-                email: string;
+                username: string;
+                email: string | null;
+                /** @description Platform administrators manage accounts and have no devices. */
+                is_platform_admin: boolean;
+                /** @description Only changing the password, /v1/me and logout are allowed until it is done. */
+                must_change_password: boolean;
             };
             org: {
                 /** Format: uuid */
@@ -372,6 +725,11 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "active" | "revoked";
+            /**
+             * Format: date-time
+             * @description When the device's access token expires; null for no limit.
+             */
+            access_expires_at: string | null;
             presence: components["schemas"]["Presence"];
             /** @description The session holding the device, or null. */
             active_session: components["schemas"]["ActiveSession"] | null;
@@ -442,11 +800,14 @@ export interface components {
         EnrollmentToken: string;
         EnrollmentPreview: {
             org_name: string;
-            /** @example t***@gmail.com */
-            account_email_masked: string;
+            /**
+             * @description Username of the token's creator, mostly hidden.
+             * @example t***h
+             */
+            account_masked: string;
             /**
              * Format: date-time
-             * @description Null for a token that never expires.
+             * @description When the Mac's access ends; null for a token that never expires.
              */
             expires_at: string | null;
         };
@@ -486,7 +847,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Not signed in, or wrong credentials (`code`: `unauthenticated`, `invalid_credentials`, `totp_invalid`). */
+        /** @description Not signed in, or wrong credentials (`code`: `unauthenticated`, `invalid_credentials`, `totp_invalid`, `invalid_recovery`). */
         Unauthorized: {
             headers: {
                 [name: string]: unknown;
@@ -495,7 +856,7 @@ export interface components {
                 "application/problem+json": components["schemas"]["Problem"];
             };
         };
-        /** @description Not allowed (`code`: `forbidden`, `origin_rejected`, `totp_invalid`). */
+        /** @description Not allowed (`code`: `forbidden`, `origin_rejected`, `totp_invalid`, `password_change_required`). */
         Forbidden: {
             headers: {
                 [name: string]: unknown;
@@ -506,6 +867,15 @@ export interface components {
         };
         /** @description Unknown, or belongs to another organization (`code`: `not_found`). */
         NotFound: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/problem+json": components["schemas"]["Problem"];
+            };
+        };
+        /** @description The request conflicts with the current state (`code` says which: `username_taken`, `totp_already_enabled`, `totp_setup_missing`). */
+        Conflict: {
             headers: {
                 [name: string]: unknown;
             };
@@ -539,6 +909,8 @@ export interface components {
         XRDeskRequest: "1";
         DeviceId: string;
         SessionId: string;
+        TokenId: string;
+        UserId: string;
     };
     requestBodies: never;
     headers: {
@@ -609,6 +981,386 @@ export interface operations {
             400: components["responses"]["BadRequest"];
             401: components["responses"]["Unauthorized"];
             429: components["responses"]["TooManyRequests"];
+        };
+    };
+    beginTotpSetup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The secret to scan. */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpSetup"];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    confirmTotpSetup: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TotpSetupConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description Signed in. */
+            200: {
+                headers: {
+                    "Set-Cookie": components["headers"]["SetSessionCookie"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TotpSetupResult"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            409: components["responses"]["Conflict"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    recoverPassword: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecoverRequest"];
+            };
+        };
+        responses: {
+            /** @description The password is changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    changePassword: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangePasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Changed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            429: components["responses"]["TooManyRequests"];
+        };
+    };
+    listTokens: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AccessToken"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    createToken: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedToken"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    revokeToken: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path: {
+                id: components["parameters"]["TokenId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Revoked. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminListUsers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"][];
+                };
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+        };
+    };
+    adminCreateUser: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCreateUserRequest"];
+            };
+        };
+        responses: {
+            /** @description Created. */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminUser"];
+                };
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            409: components["responses"]["Conflict"];
+        };
+    };
+    adminDeleteUser: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminResetPassword: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminResetPasswordRequest"];
+            };
+        };
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: components["responses"]["BadRequest"];
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminResetTotp: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminDisableUser: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
+        };
+    };
+    adminEnableUser: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description CSRF guard, required on every request that is not a GET. */
+                "X-RDesk-Request": components["parameters"]["XRDeskRequest"];
+            };
+            path: {
+                id: components["parameters"]["UserId"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Done. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["Unauthorized"];
+            403: components["responses"]["Forbidden"];
+            404: components["responses"]["NotFound"];
         };
     };
     logout: {

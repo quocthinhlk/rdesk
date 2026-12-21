@@ -31,7 +31,7 @@ func TestTokenAndDeviceCommands(t *testing.T) {
 	if rc, _, errOut := runIn(t, vars, "", "admin", "token", "create"); rc != 1 || !strings.Contains(errOut, "bootstrap") {
 		t.Fatalf("token create without org: rc %d %q", rc, errOut)
 	}
-	if rc, _, errOut := runIn(t, vars, "a-good-password\n"+code(t)+"\n", "admin", "bootstrap", "--email", "owner@example.com",
+	if rc, _, errOut := runIn(t, vars, "a-good-password\n"+code(t)+"\n", "admin", "bootstrap", "--username", "owner",
 		"--org-name", "Home", "--totp-secret", devSecret); rc != 0 {
 		t.Fatalf("bootstrap: %q", errOut)
 	}
@@ -123,8 +123,8 @@ func TestTokenAndDeviceCommands(t *testing.T) {
 	if rc, out, errOut := runIn(t, vars, "", "admin", "token", "revoke", tokenID); rc != 0 || !strings.Contains(out, "revoked") {
 		t.Fatalf("token revoke: rc %d %q %q", rc, out, errOut)
 	}
-	if rc, _, errOut := runIn(t, vars, "", "admin", "token", "revoke", tokenID); rc != 1 || !strings.Contains(errOut, "already revoked") {
-		t.Fatalf("second token revoke: rc %d %q", rc, errOut)
+	if rc, _, errOut := runIn(t, vars, "", "admin", "token", "revoke", tokenID); rc != 0 || errOut != "" {
+		t.Fatalf("second token revoke (idempotent): rc %d %q", rc, errOut)
 	}
 
 	// A second organization: commands must be told which one.
@@ -133,5 +133,12 @@ func TestTokenAndDeviceCommands(t *testing.T) {
 	}
 	if rc, _, errOut := runIn(t, vars, "", "admin", "device", "list"); rc != 1 || !strings.Contains(errOut, "--org") {
 		t.Fatalf("two orgs, no --org: rc %d %q", rc, errOut)
+	}
+	// --org also takes the username of the account that owns the organization.
+	if rc, out, errOut := runIn(t, vars, "", "admin", "device", "list", "--org", "owner"); rc != 0 || !strings.Contains(out, "NAME") {
+		t.Fatalf("--org owner: rc %d %q %q", rc, out, errOut)
+	}
+	if rc, _, errOut := runIn(t, vars, "", "admin", "device", "list", "--org", "nobody"); rc != 1 || !strings.Contains(errOut, "nobody") {
+		t.Fatalf("--org nobody: rc %d %q", rc, errOut)
 	}
 }

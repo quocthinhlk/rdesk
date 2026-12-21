@@ -1,7 +1,7 @@
 import { Button, Input, Label } from '@rdesk/ui';
 import { LoaderCircle } from 'lucide-react';
 import { type FormEvent, useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import type { FromState } from '../auth/guards.tsx';
 import { clearNotice } from '../auth/notice.ts';
 import { AuthLayout, FormAlert } from '../layout/auth-layout.tsx';
@@ -14,7 +14,7 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const state = (location.state as FromState | null) ?? {};
-  const [email, setEmail] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [failure, setFailure] = useState<Failure | null>(null);
@@ -36,8 +36,9 @@ export function LoginPage() {
     setBusy(true);
     setFailure(null);
     try {
-      await api.POST('/v1/auth/login', { body: { email: email.trim(), password } });
-      navigate('/login/totp', { state: { from: state.from } satisfies FromState });
+      const { data } = await api.POST('/v1/auth/login', { body: { username: username.trim(), password } });
+      const next = data?.totp_setup_required ? '/login/totp-setup' : '/login/totp';
+      navigate(next, { state: { from: state.from } satisfies FromState });
     } catch (err) {
       setPassword('');
       if (isApiError(err, 'invalid_credentials') || isApiError(err, 'invalid_request')) {
@@ -72,15 +73,16 @@ export function LoginPage() {
         {message && <FormAlert id={errorId}>{message}</FormAlert>}
         {failure?.kind === 'credentials' && failures >= 3 && <FormAlert tone="info">{t.login.lockHint}</FormAlert>}
         <div className="flex flex-col gap-2">
-          <Label htmlFor="email">{t.login.email}</Label>
+          <Label htmlFor="username">{t.login.username}</Label>
           <Input
-            id="email"
-            type="email"
+            id="username"
             autoComplete="username"
+            autoCapitalize="none"
+            spellCheck={false}
             required
             autoFocus
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             aria-invalid={failure?.kind === 'credentials' || undefined}
             aria-describedby={message ? errorId : undefined}
           />
@@ -98,9 +100,12 @@ export function LoginPage() {
             aria-describedby={message ? errorId : undefined}
           />
         </div>
-        <Button type="submit" disabled={busy || limitedFor > 0 || !email || !password} className="mt-1">
+        <Button type="submit" disabled={busy || limitedFor > 0 || !username || !password} className="mt-1">
           {busy && <LoaderCircle className="animate-spin" aria-hidden />}
           {busy ? t.login.submitting : t.login.submit}
+        </Button>
+        <Button variant="link" size="sm" className="text-muted-foreground" asChild>
+          <Link to="/forgot-password">{t.login.forgot}</Link>
         </Button>
       </form>
     </AuthLayout>

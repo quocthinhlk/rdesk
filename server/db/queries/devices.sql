@@ -13,14 +13,40 @@ SELECT * FROM enrollment_tokens
 WHERE org_id = @org_id
 ORDER BY created_at DESC, id DESC;
 
+-- Tokens with the newest device each one enrolled (a web token enrolls at most one).
+-- name: ListEnrollmentTokensWithDevice :many
+SELECT t.id, t.org_id, t.label, t.expires_at, t.max_uses, t.used_count, t.require_approval, t.revoked_at,
+       t.created_at, d.id AS device_id, d.name AS device_name
+FROM enrollment_tokens t
+LEFT JOIN devices d ON d.org_id = t.org_id AND d.id = (
+    SELECT x.id FROM devices x
+    WHERE x.org_id = t.org_id AND x.enrolled_via_token_id = t.id
+    ORDER BY x.created_at DESC, x.id DESC
+    LIMIT 1
+)
+WHERE t.org_id = @org_id
+ORDER BY t.created_at DESC, t.id DESC;
+
+-- Revoking a token ends the access of the devices it enrolled (ADR-0016).
+-- name: RevokeDevicesOfToken :many
+UPDATE devices SET status = 'revoked', revoked_at = @now
+WHERE org_id = @org_id AND enrolled_via_token_id = @token_id AND status <> 'revoked'
+RETURNING id;
+
+-- name: ListDeviceIDs :many
+SELECT id FROM devices WHERE org_id = @org_id;
+
+-- name: GetEnrollmentToken :one
+SELECT * FROM enrollment_tokens WHERE org_id = @org_id AND id = @id;
+
 -- name: RevokeEnrollmentToken :execrows
 UPDATE enrollment_tokens SET revoked_at = @now
 WHERE org_id = @org_id AND id = @id AND revoked_at IS NULL;
 
--- Preview: no lock, nothing is consumed. The creator's email is for the masked display only.
+-- Preview: no lock, nothing is consumed. The creator's username is for the masked display only.
 -- name: PreviewEnrollmentToken :one
 SELECT t.id, t.org_id, t.expires_at, t.max_uses, t.used_count, t.revoked_at,
-       o.name AS org_name, COALESCE(u.email, '')::text AS creator_email
+       o.name AS org_name, COALESCE(u.username, '')::text AS creator_username
 FROM enrollment_tokens t
 JOIN organizations o ON o.id = t.org_id
 LEFT JOIN users u ON u.id = t.created_by
@@ -40,9 +66,9 @@ WHERE org_id = @org_id AND id = @id;
 
 -- name: CreateDevice :one
 INSERT INTO devices (id, org_id, name, platform, os_version, agent_version, public_key, key_alg, status,
-                     enrolled_via_token_id, created_at)
+                     enrolled_via_token_id, access_expires_at, created_at)
 VALUES (@id, @org_id, @name, @platform, @os_version, @agent_version, @public_key, @key_alg, @status,
-        @enrolled_via_token_id, @created_at)
+        @enrolled_via_token_id, @access_expires_at, @created_at)
 RETURNING *;
 
 -- name: GetDevice :one

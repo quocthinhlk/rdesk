@@ -15,12 +15,16 @@ import (
 	devicessvc "github.com/quocthinhlk/rdesk/server/internal/devices/service"
 )
 
-// orgFor picks the organization a command works on: the --org flag, or the only organization.
+// orgFor picks the organization a command works on: the --org flag (an organization ID, or the username
+// of the account whose organization it is), or else the only organization.
 func orgFor(ctx context.Context, s *app.Services, flag string) (uuid.UUID, error) {
 	if flag != "" {
-		id, err := uuid.Parse(flag)
+		if id, err := uuid.Parse(flag); err == nil {
+			return id, nil
+		}
+		id, err := s.Identity.OrgOfUser(ctx, flag)
 		if err != nil {
-			return uuid.Nil, fmt.Errorf("--org %q is not a UUID", flag)
+			return uuid.Nil, fmt.Errorf("--org %q: %w", flag, err)
 		}
 		return id, nil
 	}
@@ -114,7 +118,7 @@ func newTokenCreateCmd(e *env) *cobra.Command {
 	cmd.Flags().StringVar(&ttl, "ttl", "1h", "lifetime: never, a duration (24h) or days (7d)")
 	cmd.Flags().IntVar(&maxUses, "max-uses", 1, "how many devices may enroll with the token")
 	cmd.Flags().BoolVar(&requireApproval, "require-approval", false, "enrolled devices stay pending until admin device approve")
-	cmd.Flags().StringVar(&org, "org", "", "organization ID (default: the only organization)")
+	cmd.Flags().StringVar(&org, "org", "", "organization ID or username (default: the only organization)")
 	return cmd
 }
 
@@ -145,7 +149,7 @@ func newTokenListCmd(e *env) *cobra.Command {
 			})
 		},
 	}
-	cmd.Flags().StringVar(&org, "org", "", "organization ID (default: the only organization)")
+	cmd.Flags().StringVar(&org, "org", "", "organization ID or username (default: the only organization)")
 	return cmd
 }
 
@@ -160,7 +164,7 @@ func newTokenRevokeCmd(e *env) *cobra.Command {
 	var org string
 	cmd := &cobra.Command{
 		Use:   "revoke <id>",
-		Short: "Revoke an enrollment token",
+		Short: "Revoke an enrollment token and the access of the devices it enrolled",
 		Args:  cobra.ExactArgs(1),
 		RunE: func(cmd *cobra.Command, args []string) error {
 			ctx := cmd.Context()
@@ -176,12 +180,12 @@ func newTokenRevokeCmd(e *env) *cobra.Command {
 				if err := s.Devices.RevokeToken(ctx, orgID, id, devicessvc.CLIActor()); err != nil {
 					return err //nolint:wrapcheck // apperr message is for the operator
 				}
-				fmt.Fprintf(e.stdout, "Token %s revoked. Devices already enrolled with it keep working.\n", id)
+				fmt.Fprintf(e.stdout, "Token %s revoked. Devices enrolled with it lost their access (ADR-0016).\n", id)
 				return nil
 			})
 		},
 	}
-	cmd.Flags().StringVar(&org, "org", "", "organization ID (default: the only organization)")
+	cmd.Flags().StringVar(&org, "org", "", "organization ID or username (default: the only organization)")
 	return cmd
 }
 
@@ -218,7 +222,7 @@ func newDeviceListCmd(e *env) *cobra.Command {
 			})
 		},
 	}
-	cmd.Flags().StringVar(&org, "org", "", "organization ID (default: the only organization)")
+	cmd.Flags().StringVar(&org, "org", "", "organization ID or username (default: the only organization)")
 	return cmd
 }
 
@@ -242,7 +246,7 @@ func deviceAction(e *env, use, short string, args cobra.PositionalArgs, fn func(
 			})
 		},
 	}
-	cmd.Flags().StringVar(&org, "org", "", "organization ID (default: the only organization)")
+	cmd.Flags().StringVar(&org, "org", "", "organization ID or username (default: the only organization)")
 	return cmd
 }
 

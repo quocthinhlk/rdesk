@@ -106,7 +106,7 @@ func (e *env) readNewPassword() (string, error) {
 }
 
 // enroll shows a new TOTP secret and makes the user prove the authenticator app has it.
-func (e *env) enroll(email, fixedSecret string, dev bool) (*identitysvc.Enrollment, error) {
+func (e *env) enroll(username, fixedSecret string, dev bool) (*identitysvc.Enrollment, error) {
 	var secret []byte
 	if fixedSecret != "" {
 		if !dev {
@@ -118,7 +118,7 @@ func (e *env) enroll(email, fixedSecret string, dev bool) (*identitysvc.Enrollme
 		}
 		secret = s
 	}
-	enr, err := identitysvc.NewEnrollment(email, secret)
+	enr, err := identitysvc.NewEnrollment(username, secret)
 	if err != nil {
 		return nil, err
 	}
@@ -185,7 +185,7 @@ func writeQR(w io.Writer, text string) error {
 }
 
 func newBootstrapCmd(e *env) *cobra.Command {
-	var email, orgName, totpSecret string
+	var username, orgName, totpSecret string
 	cmd := &cobra.Command{
 		Use:   "bootstrap",
 		Short: "Create an organization and its owner (password from stdin, TOTP confirmed)",
@@ -196,18 +196,18 @@ func newBootstrapCmd(e *env) *cobra.Command {
 				if totpSecret != "" && !dev {
 					return errors.New("--totp-secret is only allowed with RDESK_ENV=dev")
 				}
-				exists, err := s.Identity.UserExists(ctx, email)
+				exists, err := s.Identity.UserExists(ctx, username)
 				if err != nil {
 					return err
 				}
 				if exists {
-					return fmt.Errorf("a user with email %s already exists", email)
+					return fmt.Errorf("user %s already exists", username)
 				}
 				pw, err := e.readNewPassword()
 				if err != nil {
 					return err
 				}
-				enr, err := e.enroll(email, totpSecret, dev)
+				enr, err := e.enroll(username, totpSecret, dev)
 				if err != nil {
 					return err
 				}
@@ -215,21 +215,21 @@ func newBootstrapCmd(e *env) *cobra.Command {
 				if err != nil {
 					return err
 				}
-				fmt.Fprintf(e.stdout, "Created organization %s (%s) with owner %s (%s).\n", orgName, res.OrgID, email, res.UserID)
+				fmt.Fprintf(e.stdout, "Created organization %s (%s) with owner %s (%s).\n", orgName, res.OrgID, username, res.UserID)
 				return nil
 			})
 		},
 	}
-	cmd.Flags().StringVar(&email, "email", "", "owner email (required)")
+	cmd.Flags().StringVar(&username, "username", "", "owner username (required)")
 	cmd.Flags().StringVar(&orgName, "org-name", "", "organization name (required)")
 	cmd.Flags().StringVar(&totpSecret, "totp-secret", "", "fixed base32 TOTP secret, only with RDESK_ENV=dev (e2e tests)")
-	_ = cmd.MarkFlagRequired("email")
+	_ = cmd.MarkFlagRequired("username")
 	_ = cmd.MarkFlagRequired("org-name")
 	return cmd
 }
 
 func newResetPasswordCmd(e *env) *cobra.Command {
-	var email string
+	var username string
 	cmd := &cobra.Command{
 		Use:   "reset-password",
 		Short: "Set a new password (from stdin), unlock the account and sign it out everywhere",
@@ -237,28 +237,28 @@ func newResetPasswordCmd(e *env) *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			return withServices(ctx, e, func(_ bool, s *app.Services) error {
-				if exists, err := s.Identity.UserExists(ctx, email); err != nil || !exists {
-					return errors.Join(err, fmt.Errorf("no user with email %s", email))
+				if exists, err := s.Identity.UserExists(ctx, username); err != nil || !exists {
+					return errors.Join(err, fmt.Errorf("no user %s", username))
 				}
 				pw, err := e.readNewPassword()
 				if err != nil {
 					return err
 				}
-				if err := s.Identity.ResetPassword(ctx, email, pw); err != nil {
+				if err := s.Identity.ResetPassword(ctx, username, pw); err != nil {
 					return err
 				}
-				fmt.Fprintf(e.stdout, "Password of %s reset; every session was signed out.\n", email)
+				fmt.Fprintf(e.stdout, "Password of %s reset; every session was signed out.\n", username)
 				return nil
 			})
 		},
 	}
-	cmd.Flags().StringVar(&email, "email", "", "user email (required)")
-	_ = cmd.MarkFlagRequired("email")
+	cmd.Flags().StringVar(&username, "username", "", "username (required)")
+	_ = cmd.MarkFlagRequired("username")
 	return cmd
 }
 
 func newResetTOTPCmd(e *env) *cobra.Command {
-	var email, totpSecret string
+	var username, totpSecret string
 	cmd := &cobra.Command{
 		Use:   "reset-totp",
 		Short: "Replace the TOTP secret and recovery codes, and sign the user out everywhere",
@@ -266,29 +266,29 @@ func newResetTOTPCmd(e *env) *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			return withServices(ctx, e, func(dev bool, s *app.Services) error {
-				if exists, err := s.Identity.UserExists(ctx, email); err != nil || !exists {
-					return errors.Join(err, fmt.Errorf("no user with email %s", email))
+				if exists, err := s.Identity.UserExists(ctx, username); err != nil || !exists {
+					return errors.Join(err, fmt.Errorf("no user %s", username))
 				}
-				enr, err := e.enroll(email, totpSecret, dev)
+				enr, err := e.enroll(username, totpSecret, dev)
 				if err != nil {
 					return err
 				}
 				if err := s.Identity.ResetTOTP(ctx, enr); err != nil {
 					return err
 				}
-				fmt.Fprintf(e.stdout, "TOTP of %s replaced; every session was signed out.\n", email)
+				fmt.Fprintf(e.stdout, "TOTP of %s replaced; every session was signed out.\n", username)
 				return nil
 			})
 		},
 	}
-	cmd.Flags().StringVar(&email, "email", "", "user email (required)")
+	cmd.Flags().StringVar(&username, "username", "", "username (required)")
 	cmd.Flags().StringVar(&totpSecret, "totp-secret", "", "fixed base32 TOTP secret, only with RDESK_ENV=dev")
-	_ = cmd.MarkFlagRequired("email")
+	_ = cmd.MarkFlagRequired("username")
 	return cmd
 }
 
 func newRevokeAllCmd(e *env) *cobra.Command {
-	var email string
+	var username string
 	cmd := &cobra.Command{
 		Use:   "revoke-all",
 		Short: "Sign the user out of every web session",
@@ -296,16 +296,16 @@ func newRevokeAllCmd(e *env) *cobra.Command {
 		RunE: func(cmd *cobra.Command, _ []string) error {
 			ctx := cmd.Context()
 			return withServices(ctx, e, func(_ bool, s *app.Services) error {
-				n, err := s.Identity.RevokeAllSessions(ctx, email)
+				n, err := s.Identity.RevokeAllSessions(ctx, username)
 				if err != nil {
 					return err
 				}
-				fmt.Fprintf(e.stdout, "Revoked %d session(s) of %s.\n", n, email)
+				fmt.Fprintf(e.stdout, "Revoked %d session(s) of %s.\n", n, username)
 				return nil
 			})
 		},
 	}
-	cmd.Flags().StringVar(&email, "email", "", "user email (required)")
-	_ = cmd.MarkFlagRequired("email")
+	cmd.Flags().StringVar(&username, "username", "", "username (required)")
+	_ = cmd.MarkFlagRequired("username")
 	return cmd
 }

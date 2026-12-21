@@ -113,6 +113,11 @@ func (g *Gateway) serveViewerWS(w http.ResponseWriter, r *http.Request) {
 		vc.CloseWith(unauthenticated, "not signed in")
 		return
 	}
+	if !p.MayUseDevices() {
+		// The platform administrator has no devices; a pending password change comes first.
+		vc.CloseWith(forbidden, "not allowed for this account")
+		return
+	}
 	vc.principal, vc.token = p, c.Value
 	vc.lastAuth.Store(g.clock.Now().UnixNano())
 	g.viewers.add(vc)

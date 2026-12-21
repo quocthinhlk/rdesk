@@ -25,9 +25,9 @@ import (
 	tenancysvc "github.com/quocthinhlk/rdesk/server/internal/tenancy/service"
 )
 
-// Errors returned to clients. They never say whether an email exists.
+// Errors returned to clients. They never say whether a username exists.
 var (
-	ErrInvalidCredentials = apperr.New(apperr.KindUnauthenticated, "invalid_credentials", "Invalid email or password.")
+	ErrInvalidCredentials = apperr.New(apperr.KindUnauthenticated, "invalid_credentials", "Invalid username or password.")
 	ErrTOTPInvalid        = apperr.New(apperr.KindUnauthenticated, "totp_invalid", "Invalid code.")
 )
 
@@ -86,6 +86,8 @@ type Service struct {
 	hasher  *hasher
 	ipRate  ratelimit.Limiter
 	accRate ratelimit.Limiter
+	// orgDevices disconnects an organization's Macs before account deletion.
+	orgDevices OrgDevices
 }
 
 // New builds the service.
@@ -110,10 +112,20 @@ type RequestMeta struct {
 
 // Me is the signed-in user and organization.
 type Me struct {
-	UserID  uuid.UUID
-	Email   string
-	OrgID   uuid.UUID
-	OrgName string
+	UserID             uuid.UUID
+	Username           string
+	Email              *string
+	PlatformAdmin      bool
+	MustChangePassword bool
+	OrgID              uuid.UUID
+	OrgName            string
+}
+
+// LoginResult is the pre-MFA session and the second step it allows.
+type LoginResult struct {
+	SessionToken
+	// TOTPSetupRequired: the account has no TOTP yet and must set it up instead of entering a code.
+	TOTPSetupRequired bool
 }
 
 // SessionToken is a new web-session token for the cookie.
@@ -123,6 +135,9 @@ type SessionToken struct {
 }
 
 func normalizeEmail(email string) string { return strings.ToLower(strings.TrimSpace(email)) }
+
+// NormalizeUsername is how usernames are compared and stored.
+func NormalizeUsername(username string) string { return strings.ToLower(strings.TrimSpace(username)) }
 
 // limit applies the per-IP and per-account rate limits shared by both login steps.
 func (s *Service) limit(meta RequestMeta, account string) error {
@@ -141,13 +156,14 @@ func (s *Service) record(ctx context.Context, e auditsvc.Entry) {
 	}
 }
 
-// Login checks email and password and returns a session that only allows the TOTP step.
-func (s *Service) Login(ctx context.Context, email, password string, meta RequestMeta) (SessionToken, error) {
-	email = normalizeEmail(email)
-	if err := s.limit(meta, email); err != nil {
-		return SessionToken{}, err
+// Login checks username and password and returns a session that only allows the TOTP step, or
+// the TOTP setup for an account that has none yet.
+func (s *Service) Login(ctx context.Context, username, password string, meta RequestMeta) (LoginResult, error) {
+	username = NormalizeUsername(username)
+	if err := s.limit(meta, username); err != nil {
+		return LoginResult{}, err
 	}
-	fail := func(orgID, userID uuid.UUID, reason string) (SessionToken, error) {
+	fail := func(orgID, userID uuid.UUID, reason string) (LoginResult, error) {
 		actor := auditsvc.ActorAnonymous
 		if userID != uuid.Nil {
 			actor = auditsvc.ActorUser
@@ -156,27 +172,27 @@ func (s *Service) Login(ctx context.Context, email, password string, meta Reques
 			OrgID: orgID, ActorType: actor, ActorID: userID, Action: auditsvc.ActionLoginFailure,
 			IP: meta.IP, Metadata: map[string]any{"reason": reason},
 		})
-		return SessionToken{}, ErrInvalidCredentials
+		return LoginResult{}, ErrInvalidCredentials
 	}
 
-	u, err := s.q.GetUserByEmail(ctx, email)
+	u, err := s.q.GetUserByUsername(ctx, username)
 	if db.IsNotFound(err) {
-		// Same work as for a real user, so timing does not reveal the email.
+		// Same work as for a real user, so timing does not reveal the username.
 		_, _ = s.hasher.verify(ctx, password, s.hasher.dummy)
 		return fail(uuid.Nil, uuid.Nil, "unknown_user")
 	}
 	if err != nil {
-		return SessionToken{}, fmt.Errorf("identity: login: %w", err)
+		return LoginResult{}, fmt.Errorf("identity: login: %w", err)
 	}
 	ok, err := s.hasher.verify(ctx, password, u.PasswordHash)
 	if err != nil {
-		return SessionToken{}, err
+		return LoginResult{}, err
 	}
 
 	now := s.clock.Now()
 	m, err := s.primaryMembership(ctx, u.ID)
 	if err != nil {
-		return SessionToken{}, err
+		return LoginResult{}, err
 	}
 	switch {
 	case u.DisabledAt != nil:
@@ -186,18 +202,27 @@ func (s *Service) Login(ctx context.Context, email, password string, meta Reques
 	case !ok:
 		s.countFailure(ctx, u.ID, m.OrgID, meta)
 		return fail(m.OrgID, u.ID, "bad_password")
-	case !u.TotpEnabled || m.OrgID == uuid.Nil:
-		return fail(m.OrgID, u.ID, "not_enrolled")
+	case m.OrgID == uuid.Nil:
+		return fail(m.OrgID, u.ID, "no_organization")
 	}
 
 	if s.hasher.needsRehash(u.PasswordHash) {
 		if h, err := s.hasher.hash(ctx, password); err == nil {
-			if err := s.q.SetPassword(ctx, store.SetPasswordParams{ID: u.ID, PasswordHash: h}); err != nil {
+			if err := s.q.RehashPassword(ctx, store.RehashPasswordParams{ID: u.ID, PasswordHash: h}); err != nil {
 				log.FromContext(ctx).WarnContext(ctx, "password rehash failed", "error", err)
 			}
 		}
 	}
-	return s.createSession(ctx, s.q, u.ID, m.OrgID, false, now.Add(s.cfg.PreMFATTL), meta)
+	// Setting TOTP up takes longer than typing a code: scanning, then the first code.
+	ttl := s.cfg.PreMFATTL
+	if !u.TotpEnabled {
+		ttl *= 3
+	}
+	tok, err := s.createSession(ctx, s.q, u.ID, m.OrgID, false, now.Add(ttl), meta)
+	if err != nil {
+		return LoginResult{}, err
+	}
+	return LoginResult{SessionToken: tok, TOTPSetupRequired: !u.TotpEnabled}, nil
 }
 
 // primaryMembership returns the user's first organization; Phase 1 users have exactly one.
@@ -258,8 +283,11 @@ func (s *Service) VerifySecondFactor(ctx context.Context, p authz.Principal, cod
 	if err != nil {
 		return SessionToken{}, Me{}, fmt.Errorf("identity: second factor: %w", err)
 	}
-	if err := s.limit(meta, normalizeEmail(u.Email)); err != nil {
+	if err := s.limit(meta, u.Username); err != nil {
 		return SessionToken{}, Me{}, err
+	}
+	if !u.TotpEnabled {
+		return SessionToken{}, Me{}, ErrTOTPSetupRequired
 	}
 	now := s.clock.Now()
 	if u.LockedUntil != nil && u.LockedUntil.After(now) {
@@ -286,18 +314,7 @@ func (s *Service) VerifySecondFactor(ctx context.Context, p authz.Principal, cod
 	var tok SessionToken
 	err = db.InTx(ctx, s.db, func(tx pgx.Tx) error {
 		q := s.q.WithTx(tx)
-		n, err := q.RevokeWebSession(ctx, store.RevokeWebSessionParams{OrgID: p.OrgID, ID: p.SessionID, Now: &now})
-		if err != nil {
-			return fmt.Errorf("identity: revoke pre-MFA session: %w", err)
-		}
-		if n == 0 {
-			// Revoked concurrently (logout, or a second TOTP request that won).
-			return apperr.ErrUnauthenticated
-		}
-		if err := q.RecordLoginSuccess(ctx, store.RecordLoginSuccessParams{ID: u.ID, Now: &now}); err != nil {
-			return fmt.Errorf("identity: login success: %w", err)
-		}
-		tok, err = s.createSession(ctx, q, u.ID, p.OrgID, true, now.Add(s.cfg.AbsoluteTTL), meta)
+		tok, err = s.finishSignIn(ctx, q, p, u.ID, now, meta)
 		return err
 	})
 	if err != nil {
@@ -309,6 +326,23 @@ func (s *Service) VerifySecondFactor(ctx context.Context, p authz.Principal, cod
 	})
 	me, err := s.Me(ctx, authz.Principal{UserID: u.ID, OrgID: p.OrgID})
 	return tok, me, err
+}
+
+// finishSignIn replaces the pre-MFA session p with a fully signed-in one, inside the caller's
+// transaction. A concurrent request that already replaced p makes it fail (no double sign-in).
+func (s *Service) finishSignIn(ctx context.Context, q *store.Queries, p authz.Principal, userID uuid.UUID,
+	now time.Time, meta RequestMeta) (SessionToken, error) {
+	n, err := q.RevokeWebSession(ctx, store.RevokeWebSessionParams{OrgID: p.OrgID, ID: p.SessionID, Now: &now})
+	if err != nil {
+		return SessionToken{}, fmt.Errorf("identity: revoke pre-MFA session: %w", err)
+	}
+	if n == 0 {
+		return SessionToken{}, apperr.ErrUnauthenticated
+	}
+	if err := q.RecordLoginSuccess(ctx, store.RecordLoginSuccessParams{ID: userID, Now: &now}); err != nil {
+		return SessionToken{}, fmt.Errorf("identity: login success: %w", err)
+	}
+	return s.createSession(ctx, q, userID, p.OrgID, true, now.Add(s.cfg.AbsoluteTTL), meta)
 }
 
 // checkCode accepts a TOTP code once per step, or consumes a recovery code.
@@ -364,7 +398,10 @@ func (s *Service) Authenticate(ctx context.Context, token string) (authz.Princip
 			log.FromContext(ctx).WarnContext(ctx, "touch session failed", "error", err)
 		}
 	}
-	return authz.Principal{UserID: row.UserID, OrgID: row.OrgID, SessionID: row.ID, MFAPassed: row.MfaPassed}, nil
+	return authz.Principal{
+		UserID: row.UserID, OrgID: row.OrgID, SessionID: row.ID, MFAPassed: row.MfaPassed,
+		PlatformAdmin: row.IsPlatformAdmin, MustChangePassword: row.MustChangePassword,
+	}, nil
 }
 
 // Logout revokes the caller's session.
@@ -390,7 +427,10 @@ func (s *Service) Me(ctx context.Context, p authz.Principal) (Me, error) {
 	if err != nil {
 		return Me{}, fmt.Errorf("identity: me: %w", err)
 	}
-	return Me{UserID: u.ID, Email: u.Email, OrgID: m.OrgID, OrgName: m.OrgName}, nil
+	return Me{
+		UserID: u.ID, Username: u.Username, Email: u.Email, PlatformAdmin: u.IsPlatformAdmin,
+		MustChangePassword: u.MustChangePassword, OrgID: m.OrgID, OrgName: m.OrgName,
+	}, nil
 }
 
 func truncate(s string, n int) string {
@@ -408,7 +448,7 @@ func (s *Service) ConfirmTOTP(ctx context.Context, p authz.Principal, code strin
 	if err != nil {
 		return fmt.Errorf("identity: confirm TOTP: %w", err)
 	}
-	if err := s.limit(meta, normalizeEmail(u.Email)); err != nil {
+	if err := s.limit(meta, u.Username); err != nil {
 		return err
 	}
 	now := s.clock.Now()

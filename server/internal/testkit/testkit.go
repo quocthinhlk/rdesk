@@ -141,16 +141,16 @@ type User struct {
 	ID            uuid.UUID
 	OrgID         uuid.UUID
 	OrgName       string
-	Email         string
+	Username      string
 	Password      string
 	Secret        []byte
 	RecoveryCodes []string
 }
 
 // CreateOrgUser bootstraps an organization and its owner through the service layer.
-func (e *Env) CreateOrgUser(orgName, email string) User {
+func (e *Env) CreateOrgUser(orgName, username string) User {
 	e.T.Helper()
-	enr, err := identitysvc.NewEnrollment(email, nil)
+	enr, err := identitysvc.NewEnrollment(username, nil)
 	if err != nil {
 		e.T.Fatal(err)
 	}
@@ -159,7 +159,7 @@ func (e *Env) CreateOrgUser(orgName, email string) User {
 	if err != nil {
 		e.T.Fatal(err)
 	}
-	return User{ID: res.UserID, OrgID: res.OrgID, OrgName: orgName, Email: email, Password: password,
+	return User{ID: res.UserID, OrgID: res.OrgID, OrgName: orgName, Username: username, Password: password,
 		Secret: enr.Secret, RecoveryCodes: enr.RecoveryCodes}
 }
 
@@ -180,6 +180,17 @@ type Response struct {
 	Header  http.Header
 	Body    map[string]any
 	Cookies []*http.Cookie
+	// Raw is the undecoded body, for endpoints that answer an array.
+	Raw []byte
+}
+
+// RawArray decodes a JSON array body.
+func (r *Response) RawArray() ([]map[string]any, bool) {
+	var out []map[string]any
+	if err := json.Unmarshal(r.Raw, &out); err != nil {
+		return nil, false
+	}
+	return out, true
 }
 
 // Session returns the value of the session cookie set by the response, or "".
@@ -240,6 +251,7 @@ func (e *Env) Do(r Request) *Response {
 	defer func() { _ = res.Body.Close() }()
 	out := &Response{Status: res.StatusCode, Header: res.Header, Cookies: res.Cookies()}
 	raw, _ := io.ReadAll(res.Body)
+	out.Raw = raw
 	if len(raw) > 0 {
 		_ = json.Unmarshal(raw, &out.Body)
 	}
@@ -249,7 +261,7 @@ func (e *Env) Do(r Request) *Response {
 // Login runs the password step and returns the pre-MFA session token.
 func (e *Env) Login(u User) *Response {
 	e.T.Helper()
-	return e.Do(Request{Method: "POST", Path: "/v1/auth/login", Body: map[string]string{"email": u.Email, "password": u.Password}})
+	return e.Do(Request{Method: "POST", Path: "/v1/auth/login", Body: map[string]string{"username": u.Username, "password": u.Password}})
 }
 
 // SignIn runs both steps and returns the full session token. It moves the clock to the next TOTP

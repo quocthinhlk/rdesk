@@ -31,6 +31,19 @@ func (q *Queries) AdvanceTOTPStep(ctx context.Context, arg AdvanceTOTPStepParams
 	return result.RowsAffected(), nil
 }
 
+const clearTOTP = `-- name: ClearTOTP :exec
+UPDATE users
+SET totp_secret_enc = NULL, totp_enabled = false, totp_last_step = 0, totp_pending_enc = NULL,
+    recovery_codes_hash = '{}'
+WHERE id = $1
+`
+
+// Admin "reset TOTP": the user sets up TOTP again at the next sign-in.
+func (q *Queries) ClearTOTP(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearTOTP, id)
+	return err
+}
+
 const consumeRecoveryCode = `-- name: ConsumeRecoveryCode :execrows
 UPDATE users
 SET recovery_codes_hash = array_remove(recovery_codes_hash, $1::bytea)
@@ -52,19 +65,24 @@ func (q *Queries) ConsumeRecoveryCode(ctx context.Context, arg ConsumeRecoveryCo
 
 const createUser = `-- name: CreateUser :one
 
-INSERT INTO users (id, email, password_hash, totp_secret_enc, totp_enabled, recovery_codes_hash, created_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7)
-RETURNING id, email, password_hash, totp_secret_enc, totp_enabled, totp_last_step, recovery_codes_hash, failed_logins, locked_until, created_at, last_login_at, disabled_at
+INSERT INTO users (id, username, email, password_hash, totp_secret_enc, totp_enabled, recovery_codes_hash,
+                   is_platform_admin, must_change_password, created_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7,
+        $8, $9, $10)
+RETURNING id, email, password_hash, totp_secret_enc, totp_enabled, totp_last_step, recovery_codes_hash, failed_logins, locked_until, created_at, last_login_at, disabled_at, username, is_platform_admin, must_change_password, totp_pending_enc
 `
 
 type CreateUserParams struct {
-	ID                uuid.UUID
-	Email             string
-	PasswordHash      string
-	TotpSecretEnc     []byte
-	TotpEnabled       bool
-	RecoveryCodesHash [][]byte
-	CreatedAt         time.Time
+	ID                 uuid.UUID
+	Username           string
+	Email              *string
+	PasswordHash       string
+	TotpSecretEnc      []byte
+	TotpEnabled        bool
+	RecoveryCodesHash  [][]byte
+	IsPlatformAdmin    bool
+	MustChangePassword bool
+	CreatedAt          time.Time
 }
 
 // Users are identities shared across organizations, so user queries are keyed by user, not org.
@@ -72,11 +90,14 @@ type CreateUserParams struct {
 func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, error) {
 	row := q.db.QueryRow(ctx, createUser,
 		arg.ID,
+		arg.Username,
 		arg.Email,
 		arg.PasswordHash,
 		arg.TotpSecretEnc,
 		arg.TotpEnabled,
 		arg.RecoveryCodesHash,
+		arg.IsPlatformAdmin,
+		arg.MustChangePassword,
 		arg.CreatedAt,
 	)
 	var i User
@@ -93,6 +114,10 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.LastLoginAt,
 		&i.DisabledAt,
+		&i.Username,
+		&i.IsPlatformAdmin,
+		&i.MustChangePassword,
+		&i.TotpPendingEnc,
 	)
 	return i, err
 }
@@ -129,32 +154,20 @@ func (q *Queries) CreateWebSession(ctx context.Context, arg CreateWebSessionPara
 	return err
 }
 
-const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, password_hash, totp_secret_enc, totp_enabled, totp_last_step, recovery_codes_hash, failed_logins, locked_until, created_at, last_login_at, disabled_at FROM users WHERE email = $1
+const deleteUser = `-- name: DeleteUser :execrows
+DELETE FROM users WHERE id = $1 AND NOT is_platform_admin
 `
 
-func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
-	row := q.db.QueryRow(ctx, getUserByEmail, email)
-	var i User
-	err := row.Scan(
-		&i.ID,
-		&i.Email,
-		&i.PasswordHash,
-		&i.TotpSecretEnc,
-		&i.TotpEnabled,
-		&i.TotpLastStep,
-		&i.RecoveryCodesHash,
-		&i.FailedLogins,
-		&i.LockedUntil,
-		&i.CreatedAt,
-		&i.LastLoginAt,
-		&i.DisabledAt,
-	)
-	return i, err
+func (q *Queries) DeleteUser(ctx context.Context, id uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUser, id)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, password_hash, totp_secret_enc, totp_enabled, totp_last_step, recovery_codes_hash, failed_logins, locked_until, created_at, last_login_at, disabled_at FROM users WHERE id = $1
+SELECT id, email, password_hash, totp_secret_enc, totp_enabled, totp_last_step, recovery_codes_hash, failed_logins, locked_until, created_at, last_login_at, disabled_at, username, is_platform_admin, must_change_password, totp_pending_enc FROM users WHERE id = $1
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -173,28 +186,62 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.CreatedAt,
 		&i.LastLoginAt,
 		&i.DisabledAt,
+		&i.Username,
+		&i.IsPlatformAdmin,
+		&i.MustChangePassword,
+		&i.TotpPendingEnc,
+	)
+	return i, err
+}
+
+const getUserByUsername = `-- name: GetUserByUsername :one
+SELECT id, email, password_hash, totp_secret_enc, totp_enabled, totp_last_step, recovery_codes_hash, failed_logins, locked_until, created_at, last_login_at, disabled_at, username, is_platform_admin, must_change_password, totp_pending_enc FROM users WHERE username = $1
+`
+
+func (q *Queries) GetUserByUsername(ctx context.Context, username string) (User, error) {
+	row := q.db.QueryRow(ctx, getUserByUsername, username)
+	var i User
+	err := row.Scan(
+		&i.ID,
+		&i.Email,
+		&i.PasswordHash,
+		&i.TotpSecretEnc,
+		&i.TotpEnabled,
+		&i.TotpLastStep,
+		&i.RecoveryCodesHash,
+		&i.FailedLogins,
+		&i.LockedUntil,
+		&i.CreatedAt,
+		&i.LastLoginAt,
+		&i.DisabledAt,
+		&i.Username,
+		&i.IsPlatformAdmin,
+		&i.MustChangePassword,
+		&i.TotpPendingEnc,
 	)
 	return i, err
 }
 
 const getWebSessionByTokenHash = `-- name: GetWebSessionByTokenHash :one
 SELECT s.id, s.user_id, s.org_id, s.mfa_passed, s.created_at, s.last_seen_at, s.expires_at, s.revoked_at,
-       u.disabled_at AS user_disabled_at
+       u.disabled_at AS user_disabled_at, u.is_platform_admin, u.must_change_password
 FROM web_sessions s
 JOIN users u ON u.id = s.user_id
 WHERE s.token_hash = $1
 `
 
 type GetWebSessionByTokenHashRow struct {
-	ID             uuid.UUID
-	UserID         uuid.UUID
-	OrgID          uuid.UUID
-	MfaPassed      bool
-	CreatedAt      time.Time
-	LastSeenAt     time.Time
-	ExpiresAt      time.Time
-	RevokedAt      *time.Time
-	UserDisabledAt *time.Time
+	ID                 uuid.UUID
+	UserID             uuid.UUID
+	OrgID              uuid.UUID
+	MfaPassed          bool
+	CreatedAt          time.Time
+	LastSeenAt         time.Time
+	ExpiresAt          time.Time
+	RevokedAt          *time.Time
+	UserDisabledAt     *time.Time
+	IsPlatformAdmin    bool
+	MustChangePassword bool
 }
 
 // The token hash identifies the session before its organization is known.
@@ -211,8 +258,79 @@ func (q *Queries) GetWebSessionByTokenHash(ctx context.Context, tokenHash []byte
 		&i.ExpiresAt,
 		&i.RevokedAt,
 		&i.UserDisabledAt,
+		&i.IsPlatformAdmin,
+		&i.MustChangePassword,
 	)
 	return i, err
+}
+
+const hasPlatformAdmin = `-- name: HasPlatformAdmin :one
+SELECT EXISTS (SELECT 1 FROM users WHERE is_platform_admin)::bool
+`
+
+func (q *Queries) HasPlatformAdmin(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, hasPlatformAdmin)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
+const listUsersWithOrg = `-- name: ListUsersWithOrg :many
+SELECT u.id, u.username, u.email, u.totp_enabled, u.must_change_password, u.is_platform_admin,
+       u.created_at, u.last_login_at, u.disabled_at, u.locked_until, m.org_id
+FROM users u
+JOIN LATERAL (
+    SELECT org_id FROM memberships WHERE user_id = u.id ORDER BY created_at, org_id LIMIT 1
+) m ON true
+ORDER BY u.created_at, u.id
+`
+
+type ListUsersWithOrgRow struct {
+	ID                 uuid.UUID
+	Username           string
+	Email              *string
+	TotpEnabled        bool
+	MustChangePassword bool
+	IsPlatformAdmin    bool
+	CreatedAt          time.Time
+	LastLoginAt        *time.Time
+	DisabledAt         *time.Time
+	LockedUntil        *time.Time
+	OrgID              uuid.UUID
+}
+
+// Platform administration lists accounts across organizations; only platform admins reach it
+// (ADR-0015). Each account has the organization it owns.
+func (q *Queries) ListUsersWithOrg(ctx context.Context) ([]ListUsersWithOrgRow, error) {
+	rows, err := q.db.Query(ctx, listUsersWithOrg)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListUsersWithOrgRow{}
+	for rows.Next() {
+		var i ListUsersWithOrgRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Username,
+			&i.Email,
+			&i.TotpEnabled,
+			&i.MustChangePassword,
+			&i.IsPlatformAdmin,
+			&i.CreatedAt,
+			&i.LastLoginAt,
+			&i.DisabledAt,
+			&i.LockedUntil,
+			&i.OrgID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const recordAuthFailure = `-- name: RecordAuthFailure :one
@@ -258,6 +376,41 @@ func (q *Queries) RecordLoginSuccess(ctx context.Context, arg RecordLoginSuccess
 	return err
 }
 
+const rehashPassword = `-- name: RehashPassword :exec
+UPDATE users SET password_hash = $1 WHERE id = $2
+`
+
+type RehashPasswordParams struct {
+	PasswordHash string
+	ID           uuid.UUID
+}
+
+// Rehash after a parameter change keeps every other column.
+func (q *Queries) RehashPassword(ctx context.Context, arg RehashPasswordParams) error {
+	_, err := q.db.Exec(ctx, rehashPassword, arg.PasswordHash, arg.ID)
+	return err
+}
+
+const revokeOtherWebSessions = `-- name: RevokeOtherWebSessions :execrows
+UPDATE web_sessions SET revoked_at = $1
+WHERE user_id = $2 AND id <> $3 AND revoked_at IS NULL
+`
+
+type RevokeOtherWebSessionsParams struct {
+	Now    *time.Time
+	UserID uuid.UUID
+	KeepID uuid.UUID
+}
+
+// After a password change: sign out everywhere else.
+func (q *Queries) RevokeOtherWebSessions(ctx context.Context, arg RevokeOtherWebSessionsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeOtherWebSessions, arg.Now, arg.UserID, arg.KeepID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const revokeUserWebSessions = `-- name: RevokeUserWebSessions :execrows
 UPDATE web_sessions SET revoked_at = $1 WHERE user_id = $2 AND revoked_at IS NULL
 `
@@ -296,23 +449,41 @@ func (q *Queries) RevokeWebSession(ctx context.Context, arg RevokeWebSessionPara
 }
 
 const setPassword = `-- name: SetPassword :exec
-UPDATE users SET password_hash = $1, failed_logins = 0, locked_until = NULL WHERE id = $2
+UPDATE users
+SET password_hash = $1, must_change_password = $2, failed_logins = 0, locked_until = NULL
+WHERE id = $3
 `
 
 type SetPasswordParams struct {
-	PasswordHash string
-	ID           uuid.UUID
+	PasswordHash       string
+	MustChangePassword bool
+	ID                 uuid.UUID
 }
 
 func (q *Queries) SetPassword(ctx context.Context, arg SetPasswordParams) error {
-	_, err := q.db.Exec(ctx, setPassword, arg.PasswordHash, arg.ID)
+	_, err := q.db.Exec(ctx, setPassword, arg.PasswordHash, arg.MustChangePassword, arg.ID)
+	return err
+}
+
+const setPendingTOTP = `-- name: SetPendingTOTP :exec
+UPDATE users SET totp_pending_enc = $1 WHERE id = $2 AND NOT totp_enabled
+`
+
+type SetPendingTOTPParams struct {
+	TotpPendingEnc []byte
+	ID             uuid.UUID
+}
+
+// Web TOTP setup, step 1: the secret waits here until the user proves the app shows it.
+func (q *Queries) SetPendingTOTP(ctx context.Context, arg SetPendingTOTPParams) error {
+	_, err := q.db.Exec(ctx, setPendingTOTP, arg.TotpPendingEnc, arg.ID)
 	return err
 }
 
 const setTOTP = `-- name: SetTOTP :exec
 UPDATE users
 SET totp_secret_enc = $1, totp_enabled = true, totp_last_step = 0,
-    recovery_codes_hash = $2
+    recovery_codes_hash = $2, totp_pending_enc = NULL
 WHERE id = $3
 `
 
@@ -325,6 +496,23 @@ type SetTOTPParams struct {
 func (q *Queries) SetTOTP(ctx context.Context, arg SetTOTPParams) error {
 	_, err := q.db.Exec(ctx, setTOTP, arg.TotpSecretEnc, arg.RecoveryCodesHash, arg.ID)
 	return err
+}
+
+const setUserDisabled = `-- name: SetUserDisabled :execrows
+UPDATE users SET disabled_at = $1 WHERE id = $2 AND NOT is_platform_admin
+`
+
+type SetUserDisabledParams struct {
+	DisabledAt *time.Time
+	ID         uuid.UUID
+}
+
+func (q *Queries) SetUserDisabled(ctx context.Context, arg SetUserDisabledParams) (int64, error) {
+	result, err := q.db.Exec(ctx, setUserDisabled, arg.DisabledAt, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const touchWebSession = `-- name: TouchWebSession :exec

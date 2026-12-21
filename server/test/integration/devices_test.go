@@ -112,7 +112,7 @@ func enrolled(t testing.TB, e *testkit.Env, u testkit.User, name string) (*agent
 
 func TestEnrollmentFlow(t *testing.T) {
 	e := testkit.New(t)
-	u := e.CreateOrgUser("Home", "Owner@Example.com")
+	u := e.CreateOrgUser("Home", "Owner")
 	tok, row := newToken(t, e, u, tokenOpts{ttl: hours(1), maxUses: 2})
 
 	if !strings.HasPrefix(tok, "rdt_") || len(tok) != 47 {
@@ -123,7 +123,7 @@ func TestEnrollmentFlow(t *testing.T) {
 	for range 3 {
 		p := preview(e, tok)
 		expect(t, p, 200, "")
-		if p.Body["org_name"] != "Home" || p.Body["account_email_masked"] != "o***@example.com" || p.Body["expires_at"] == nil {
+		if p.Body["org_name"] != "Home" || p.Body["account_masked"] != "o***r" || p.Body["expires_at"] == nil {
 			t.Fatalf("preview %v", p.Body)
 		}
 	}
@@ -182,7 +182,7 @@ func TestEnrollmentFlow(t *testing.T) {
 
 func TestTokenRefusals(t *testing.T) {
 	e := testkit.New(t)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 
 	short, _ := newToken(t, e, u, tokenOpts{ttl: hours(1)})
 	revoked, revokedRow := newToken(t, e, u, tokenOpts{ttl: hours(1)})
@@ -241,7 +241,7 @@ func TestTokenRefusals(t *testing.T) {
 
 func TestEnrollValidation(t *testing.T) {
 	e := testkit.New(t)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	tok, _ := newToken(t, e, u, tokenOpts{ttl: hours(1), maxUses: 20})
 
 	good := newAgent(t)
@@ -285,7 +285,7 @@ func TestEnrollValidation(t *testing.T) {
 
 func TestEnrollRequireApproval(t *testing.T) {
 	e := testkit.New(t)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	tok, _ := newToken(t, e, u, tokenOpts{ttl: hours(1), approval: true})
 	a := newAgent(t)
 	res := enroll(e, a.enrollBody(tok, "Mac"))
@@ -323,7 +323,7 @@ func authenticate(e *testkit.Env, a *agent, id uuid.UUID) (devicessvc.Authentica
 
 func TestDeviceAuthentication(t *testing.T) {
 	e := testkit.New(t)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	svc, ctx := e.Services.Devices, context.Background()
 	a, id := enrolled(t, e, u, "Mac")
 	b, otherID := enrolled(t, e, u, "Other Mac")
@@ -386,7 +386,7 @@ func TestDeviceAuthentication(t *testing.T) {
 
 func TestRevokedDeviceCannotAuthenticate(t *testing.T) {
 	e := testkit.New(t)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	svc, ctx := e.Services.Devices, context.Background()
 	a, id := enrolled(t, e, u, "Mac")
 	if _, err := authenticate(e, a, id); err != nil {
@@ -459,7 +459,7 @@ func parallel(n int, fn func(i int)) {
 func enrollConcurrently(t *testing.T, maxUses, requests int) {
 	t.Helper()
 	e := testkit.New(t, "RDESK_ENROLL_RATE=10000/1s")
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	tok, row := newToken(t, e, u, tokenOpts{ttl: hours(1), maxUses: maxUses})
 
 	agents := make([]*agent, requests)
@@ -498,7 +498,7 @@ func TestEnrollConcurrentThreeUses(t *testing.T) { enrollConcurrently(t, 3, 12) 
 
 func TestEnrollConcurrentOverHTTP(t *testing.T) {
 	e := testkit.New(t, "RDESK_ENROLL_RATE=10000/1s")
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	tok, _ := newToken(t, e, u, tokenOpts{ttl: hours(1)})
 	const n = 10
 	codes := make([]int, n)
@@ -540,7 +540,7 @@ func TestEnrollmentIsRateLimitedPerIP(t *testing.T) {
 
 func TestDevicesREST(t *testing.T) {
 	e := testkit.New(t)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	_, id := enrolled(t, e, u, "Mac")
 	session := e.SignIn(u)
 
@@ -576,8 +576,8 @@ func TestDevicesREST(t *testing.T) {
 
 func TestDevicesAreIsolatedBetweenOrganizations(t *testing.T) {
 	e := testkit.New(t)
-	alice := e.CreateOrgUser("Alice Org", "alice@example.com")
-	bob := e.CreateOrgUser("Bob Org", "bob@example.com")
+	alice := e.CreateOrgUser("Alice Org", "alice")
+	bob := e.CreateOrgUser("Bob Org", "bob")
 	_, id := enrolled(t, e, alice, "Alice Mac")
 	tok, tokRow := newToken(t, e, alice, tokenOpts{ttl: hours(1)})
 	_ = tok
@@ -639,7 +639,7 @@ func TestDevicesAreIsolatedBetweenOrganizations(t *testing.T) {
 
 func TestTokenManagement(t *testing.T) {
 	e := testkit.New(t)
-	u := e.CreateOrgUser("Home", "owner@example.com")
+	u := e.CreateOrgUser("Home", "owner")
 	svc, ctx := e.Services.Devices, context.Background()
 
 	for name, p := range map[string]devicessvc.CreateTokenParams{
@@ -666,8 +666,12 @@ func TestTokenManagement(t *testing.T) {
 	if err := svc.RevokeToken(ctx, u.OrgID, row.ID, devicessvc.CLIActor()); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.RevokeToken(ctx, u.OrgID, row.ID, devicessvc.CLIActor()); !apperr.IsKind(err, apperr.KindNotFound) {
+	// Revoking again succeeds (ADR-0016: it repeats the device revocation); an unknown token is not_found.
+	if err := svc.RevokeToken(ctx, u.OrgID, row.ID, devicessvc.CLIActor()); err != nil {
 		t.Fatalf("second revoke: %v", err)
+	}
+	if err := svc.RevokeToken(ctx, u.OrgID, uuid.New(), devicessvc.CLIActor()); !apperr.IsKind(err, apperr.KindNotFound) {
+		t.Fatalf("unknown token: %v", err)
 	}
 	// The database holds the hash only.
 	var stored int

@@ -23,7 +23,7 @@ export function SessionPage() {
     mutationFn: () => endSession(id, sid),
     onSuccess: () => {
       toast.success(t.devices.disconnected);
-      navigate('/');
+      navigate('/devices');
     },
     onError: (err) => toast.error(errorMessage(err)),
   });
@@ -41,7 +41,7 @@ export function SessionPage() {
         </p>
         <div className="flex gap-2">
           <Button variant="outline" asChild>
-            <Link to="/">{t.header.backToDevices}</Link>
+            <Link to="/devices">{t.header.backToDevices}</Link>
           </Button>
           {!ended && (
             <Button variant="destructive" onClick={() => disconnect.mutate()} disabled={disconnect.isPending}>

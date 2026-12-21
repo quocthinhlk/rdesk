@@ -103,13 +103,13 @@ func TestSchemaInvariants(t *testing.T) {
 
 	orgA, orgB, user, devA := ids.New(), ids.New(), ids.New(), ids.New()
 	must(exec(`INSERT INTO organizations (id, name) VALUES ($1, 'A'), ($2, 'B')`, orgA, orgB))
-	must(exec(`INSERT INTO users (id, email, password_hash) VALUES ($1, 'Owner@Example.com', 'x')`, user))
+	must(exec(`INSERT INTO users (id, username, email, password_hash) VALUES ($1, 'owner', 'Owner@Example.com', 'x')`, user))
 	must(exec(`INSERT INTO memberships (org_id, user_id, role) VALUES ($1, $2, 'owner')`, orgA, user))
 	must(exec(`INSERT INTO devices (id, org_id, name, platform, public_key, key_alg, status)
 		VALUES ($1, $2, 'Mac', 'macos', '\x01', 'ecdsa-p256', 'active')`, devA, orgA))
 
 	// citext: the same email with another case is a duplicate.
-	if err := exec(`INSERT INTO users (id, email, password_hash) VALUES ($1, 'owner@example.COM', 'x')`, ids.New()); sqlState(err) != "23505" {
+	if err := exec(`INSERT INTO users (id, username, email, password_hash) VALUES ($1, 'other', 'owner@example.COM', 'x')`, ids.New()); sqlState(err) != "23505" {
 		t.Errorf("duplicate email accepted: %v", err)
 	}
 	// A session in org B cannot point at org A's device.

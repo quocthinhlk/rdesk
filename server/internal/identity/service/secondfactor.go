@@ -82,15 +82,16 @@ func newRecoveryCodes() (codes []string, hashes [][]byte) {
 
 // Enrollment is a TOTP secret and recovery codes shown to the user once and not yet stored.
 type Enrollment struct {
-	Email         string
+	// Account is the username, shown as the label in the authenticator app.
+	Account       string
 	Secret        []byte
 	RecoveryCodes []string
 	recoveryHash  [][]byte
 }
 
-// NewEnrollment prepares TOTP for email. secret is nil for a random one; a fixed secret is only
+// NewEnrollment prepares TOTP for the account (a username). secret is nil for a random one; a fixed secret is only
 // for tests and RDESK_ENV=dev (the CLI enforces that).
-func NewEnrollment(email string, secret []byte) (*Enrollment, error) {
+func NewEnrollment(account string, secret []byte) (*Enrollment, error) {
 	if secret == nil {
 		secret = make([]byte, totpSecretSize)
 		_, _ = rand.Read(secret)
@@ -99,7 +100,7 @@ func NewEnrollment(email string, secret []byte) (*Enrollment, error) {
 		return nil, fmt.Errorf("identity: TOTP secret must be at least 80 bits")
 	}
 	codes, hashes := newRecoveryCodes()
-	return &Enrollment{Email: email, Secret: secret, RecoveryCodes: codes, recoveryHash: hashes}, nil
+	return &Enrollment{Account: account, Secret: secret, RecoveryCodes: codes, recoveryHash: hashes}, nil
 }
 
 // ParseTOTPSecret decodes a base32 secret, as authenticator apps show it.
@@ -116,7 +117,7 @@ func (e *Enrollment) SecretBase32() string { return b32.EncodeToString(e.Secret)
 
 // URI is the otpauth:// URI for authenticator apps.
 func (e *Enrollment) URI(issuer string) string {
-	label := url.PathEscape(issuer + ":" + e.Email)
+	label := url.PathEscape(issuer + ":" + e.Account)
 	q := url.Values{}
 	q.Set("secret", e.SecretBase32())
 	q.Set("issuer", issuer)
