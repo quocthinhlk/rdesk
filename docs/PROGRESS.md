@@ -17,6 +17,9 @@ Tên của các prompt chưa nhận để trống, sẽ điền khi có.
 | P09 | Agent giả (fakeagent): WebRTC, 6 DataChannel, file có resume, debug HTTP, e2e, CI | Chờ CI (đã pass test tích hợp trên máy dev; chưa chạy `-race`) | 2026-12-18 | |
 | P10 | Web client: khung, gói dùng chung (ui, api-client), đăng nhập + TOTP | Chờ CI (đã pass lint, tsc, Vitest, Playwright trên máy dev) | 2026-12-19 | |
 | P11 | Màn hình thiết bị: ViewerConnection, store presence, Connect/Disconnect, takeover | Chờ CI (đã pass lint, tsc, Vitest, Playwright trên máy dev) | 2026-12-19 | |
+| A1 | Đợt 1: tài khoản theo username, `/admin`, cài TOTP lần đầu, quên mật khẩu, token trên web có thời hạn (ADR-0015, ADR-0016) | Chờ CI (đã pass `task check` và 15/15 Playwright trên máy dev) | 2026-12-21 | |
+| A2 | Đợt 2: app Mac nhập token, kết nối WSS, cài đặt (tự khởi động, mở cửa sổ, giữ Mac thức, thông báo phiên) | Chưa làm | | |
+| A3 | Đợt 3: capture, WebRTC, input trên Mac | Chưa làm | | |
 | P12 | | Chưa làm | | |
 | P13 | | Chưa làm | | |
 | P14 | | Chưa làm | | |
@@ -35,3 +38,4 @@ Tên của các prompt chưa nhận để trống, sẽ điền khi có.
 
 - **P01:** đo từ máy công ty và Mac ở nhà, điền ma trận, chốt [ADR-0011](adr/0011-turn-transport.md). Xem [báo cáo](poc/P01-network.md).
 - **P02:** đo từ công ty, quan sát Lock Screen và màn hình ngủ, chốt [ADR-0012](adr/0012-libwebrtc-package.md). Xem [báo cáo](poc/P02-media.md).
+- **A1:** code WIP không build của commit 9490842 đã được chuyển sang `spikes/wip-9490842/` (xem README trong đó); Đợt 2 và 3 lấy lại từ đây.

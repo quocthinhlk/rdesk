@@ -65,3 +65,8 @@
 - Playwright chưa chạy trong CI: cần job dựng `task e2e:up` (Docker, Go, coturn) rồi `pnpm -C web e2e` (P10, P11).
 - Kiểm tra Edge (`channel: msedge`) trên máy Windows thật; máy dev macOS không có Edge (P10).
 - `.env.example` để `<password>` không có nháy trong `RDESK_DATABASE_URL`; copy nguyên làm `sh` hiểu sai (`. ./.env` lỗi ở `task e2e:up`, `task dev:server`). Nên đổi ví dụ hoặc đọc `.env` an toàn hơn trong script (P10).
+- Xóa thiết bị đã thu hồi khỏi danh sách trên web; hiện chúng nằm lại ở trạng thái thu hồi (ADR-0016, Đợt 1).
+- Trang `/admin` chưa phân trang và chưa tìm kiếm người dùng; đủ cho vài chục tài khoản (Đợt 1).
+- Cho người dùng tự đặt lại TOTP và tạo lại mã khôi phục khi còn đăng nhập (hiện chỉ admin đặt lại được) (Đợt 1).
+- e2e: `restoreBackgroundAgent` ở `afterAll` của `devices.e2e.ts` chạy cả khi `beforeAll` lỗi trước khi dừng agent nền, sinh agent trùng (Đợt 1).
+- e2e: dữ liệu giữ giữa các lần chạy (`--keep-data`) làm danh sách thiết bị fakeagent cũ dài dần; cân nhắc thu hồi thiết bị cũ khi `e2e:up` (Đợt 1).

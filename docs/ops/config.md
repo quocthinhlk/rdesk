@@ -58,25 +58,35 @@ Thời lượng viết theo cú pháp Go (`90s`, `15m`, `2h`).
 ```
 server serve [--role=all|api|gateway]   # tắt êm trong 15 giây khi nhận SIGTERM
 server migrate up|down|status           # down lùi một migration
-server admin bootstrap --email E --org-name N [--totp-secret S]
-server admin user reset-password --email E
-server admin user reset-totp --email E [--totp-secret S]
-server admin user sessions revoke-all --email E
-server admin token create [--label L] [--ttl 1h|7d|never] [--max-uses N] [--require-approval] [--org ID]
-server admin token list|revoke <id> [--org ID]
-server admin device list [--org ID]
-server admin device approve|revoke <id> [--org ID]
-server admin device rename <id> <name> [--org ID]
+server admin bootstrap --username U --org-name N [--totp-secret S]
+server admin user reset-password --username U
+server admin user reset-totp --username U [--totp-secret S]
+server admin user sessions revoke-all --username U
+server admin token create [--label L] [--ttl 1h|7d|never] [--max-uses N] [--require-approval] [--org ID|USERNAME]
+server admin token list|revoke <id> [--org ID|USERNAME]
+server admin device list [--org ID|USERNAME]
+server admin device approve|revoke <id> [--org ID|USERNAME]
+server admin device rename <id> <name> [--org ID|USERNAME]
 server version
 ```
 
 Các lệnh `admin` đọc mật khẩu từ stdin: trên terminal thì không hiện ký tự và hỏi lại lần hai,
 còn khi chạy trong script thì đọc từng dòng. Trong `task up`, có thể chạy:
-`docker compose --env-file .env -f deploy/docker-compose.dev.yml run --rm migrate admin bootstrap --email … --org-name …`
+`docker compose --env-file .env -f deploy/docker-compose.dev.yml run --rm migrate admin bootstrap --username … --org-name …`
 (thêm `-T` khi đưa dữ liệu vào stdin qua pipe). Chi tiết bảo mật xem [docs/security/auth.md](../security/auth.md).
 
 `admin token create` in token ra **stdout** (một dòng, chỉ hiện một lần) và thông tin phụ ra stderr, nên dùng được
-`TOKEN=$(server admin token create)`. Mặc định hạn 1 giờ và dùng một lần. `--org` chỉ cần khi có nhiều hơn một organization.
+`TOKEN=$(server admin token create)`. Mặc định hạn 1 giờ và dùng một lần. Hạn token cũng là hạn truy cập của Mac đăng ký
+bằng nó ([ADR-0016](../adr/0016-token-bounds-device-access.md)), nên muốn Mac kết nối lâu dài thì truyền `--ttl never`.
+`--org` nhận ID organization hoặc username của chủ organization. Không truyền `--org` thì lệnh chỉ chạy được khi có đúng
+một organization người dùng (organization của quản trị viên không tính).
+
+### Tài khoản quản trị mặc định
+
+Lần đầu `serve` chạy mà chưa có quản trị viên, server tạo tài khoản `admin` với mật khẩu `123456`
+([ADR-0015](../adr/0015-accounts-platform-admin.md)). Hãy đăng nhập ngay tại `/login`: hệ thống buộc cài TOTP và đổi
+mật khẩu. Sau đó, tạo tài khoản người dùng ở `/admin`. Nếu mất quyền vào tài khoản admin, dùng
+`server admin user reset-password --username admin` và `server admin user reset-totp --username admin`.
 `admin device revoke` ghi vào database và gửi `NOTIFY rdesk_device_revoked`; server đang chạy (process khác) nhận được
 và ngắt agent, kết thúc phiên trong vòng vài giây (P08).
 

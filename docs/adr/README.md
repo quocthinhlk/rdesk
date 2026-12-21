@@ -13,6 +13,10 @@ Mỗi ADR gồm ba phần: Bối cảnh, Quyết định, Hệ quả. Muốn đ�
 | [0007](0007-openapi-protobuf.md) | OpenAPI cho REST, Protobuf cho realtime | Chấp nhận |
 | [0008](0008-framework-free-session-core.md) | `session-core` không phụ thuộc framework | Chấp nhận |
 | [0009](0009-single-session-takeover.md) | Một phiên mỗi thiết bị, có takeover | Chấp nhận |
-| [0010](0010-cli-admin.md) | Quản trị bằng CLI, chưa có admin UI | Chấp nhận |
+| [0010](0010-cli-admin.md) | Quản trị bằng CLI, chưa có admin UI | Thay một phần bởi 0015 |
 | [0011](0011-turn-transport.md) | Cấu hình TURN | **Nháp**, chờ số đo P01 |
 | [0012](0012-libwebrtc-package.md) | Gói libwebrtc và preset video | **Nháp**, chờ số đo P02 |
+| [0013](0013-secure-enclave-keychain.md) | Khóa thiết bị P-256, Secure Enclave và Keychain | Chấp nhận |
+| [0014](0014-tcc-permissions.md) | Quyền TCC Screen Recording và Accessibility cho helper | Chấp nhận |
+| [0015](0015-accounts-platform-admin.md) | Username, mỗi người một organization, quản trị viên và trang /admin | Chấp nhận |
+| [0016](0016-token-bounds-device-access.md) | Hạn token là hạn truy cập của Mac, 1 token = 1 Mac | Chấp nhận |

@@ -9,7 +9,8 @@ Phase 1 (bản cá nhân) gồm 3 thành phần:
   (1) backend server viết bằng Go,
   (2) app macOS viết bằng Swift,
   (3) web client viết bằng React.
-Phase 1 KHÔNG làm: website thương mại, trang đăng ký, admin UI, billing, agent Windows, multi-region, Redis.
+Phase 1 KHÔNG làm: website thương mại, trang đăng ký công khai, billing, agent Windows, multi-region, Redis.
+Có trang /admin tối giản: quản trị viên tạo và quản lý tài khoản người dùng, không thấy thiết bị (ADR-0015).
 Tuy vậy, mọi thiết kế phải giữ được đường mở rộng thành SaaS multi-tenant mà không phải viết lại.
 
 ## 2. Kiến trúc
@@ -77,7 +78,9 @@ Hạ tầng: Docker Compose · Caddy 2 · PostgreSQL (bản stable hiện hành)
 ```
 
 ## 5. Dữ liệu và đa tenant
-- Mọi bảng nghiệp vụ có cột org_id. Phase 1 có đúng 1 organization và 1 user, tạo bằng CLI.
+- Mọi bảng nghiệp vụ có cột org_id. Mỗi người dùng có một organization riêng. Quản trị viên nền tảng tạo tài khoản ở /admin
+  (seed admin/123456, bắt đổi mật khẩu và cài TOTP lần đầu) hoặc bằng CLI. Đăng nhập bằng username (ADR-0015).
+- Token do người dùng tạo ở /tokens; 1 token = 1 Mac; hạn token là hạn truy cập của Mac (ADR-0016).
 - Mọi truy vấn PHẢI lọc theo org_id. Không viết truy vấn nào bỏ qua org_id.
 - ID dùng UUIDv7, sinh ở tầng ứng dụng.
 - Danh sách bảng: organizations, users, memberships, web_sessions, enrollment_tokens, devices,

@@ -74,11 +74,11 @@ flowchart LR
 ```mermaid
 sequenceDiagram
   actor Admin as Người dùng
-  participant CLI as server admin
+  participant W as Web /tokens
   participant Mac as RDeskSessionHelper
   participant S as Server
-  Admin->>CLI: tạo enrollment token
-  CLI-->>Admin: token dùng một lần
+  Admin->>W: tạo token, chọn hạn (1 giờ … vĩnh viễn)
+  W-->>Admin: token dùng cho một Mac (ADR-0016)
   Admin->>Mac: nhập token
   Mac->>Mac: tạo khóa P-256 (Secure Enclave)
   Mac->>S: enroll(token, public key)

@@ -100,7 +100,7 @@ sequenceDiagram
   CLI-->>U: token (chỉ hiện một lần)
   U->>App: nhập token
   App->>S: POST /v1/agent/enroll/preview {token}
-  S-->>App: {org_name, account_email_masked, expires_at}
+  S-->>App: {org_name, account_masked, expires_at}
   App->>U: xác nhận tổ chức và tài khoản
   U->>App: đồng ý
   App->>App: tạo khóa P-256 (Secure Enclave, dự phòng Keychain)
@@ -434,6 +434,13 @@ sequenceDiagram
   A->>A: ngừng kết nối lại, xóa khóa, báo "đã bị thu hồi"
   Note over A,S: Lần kết nối sau (nếu có) cũng bị đóng 4403
 ```
+
+Cùng luồng này cũng chạy khi:
+- token đã dùng để đăng ký Mac bị thu hồi trên web hoặc bằng CLI;
+- người dùng sở hữu Mac bị xóa;
+- quyền truy cập của Mac hết hạn ([ADR-0016](adr/0016-token-bounds-device-access.md)).
+
+Khi hết hạn, gateway phát hiện qua vòng quét định kỳ. Lần xác thực sau của thiết bị quá hạn cũng nhận `4403`.
 
 Muốn dùng lại Mac đó thì phải enroll lại với token mới, và phải sinh khóa mới: public key của thiết bị đã thu hồi vẫn nằm
 trong database nên không enroll lại được bằng khóa cũ.
