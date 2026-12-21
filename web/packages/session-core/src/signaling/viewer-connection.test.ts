@@ -6,6 +6,7 @@ import {
   PongSchema,
   SessionEndedSchema,
   SessionEndReason,
+  SignalSchema,
   type ViewerFrame,
   ViewerFrameSchema,
   type ViewerServerFrame,
@@ -311,5 +312,31 @@ describe('ViewerConnection', () => {
     const { conn, sockets } = setup();
     conn.subscribeDevices();
     expect(sockets).toHaveLength(0);
+  });
+
+  it('joins a session, joins again after a reconnect, and relays signals', () => {
+    const { conn, last } = setup();
+    conn.connect();
+    last().serverOpen();
+    conn.joinSession('s-1');
+    const first = last();
+    expect(first.sent.at(-1)?.payload).toEqual({
+      case: 'sessionJoin',
+      value: expect.objectContaining({ sessionId: 's-1' }),
+    });
+    expect(conn.sendSignal(create(SignalSchema, { sessionId: 's-1' }))).toBe(true);
+    expect(first.cases().at(-1)).toBe('signal');
+
+    first.serverClose(1006);
+    expect(conn.sendSignal(create(SignalSchema, { sessionId: 's-1' }))).toBe(false);
+    vi.advanceTimersByTime(1000);
+    last().serverOpen();
+    expect(last().cases()).toEqual(['sessionJoin']);
+
+    conn.leaveSession('s-1');
+    last().serverClose(1006);
+    vi.advanceTimersByTime(2000);
+    last().serverOpen();
+    expect(last().cases()).toEqual([]);
   });
 });

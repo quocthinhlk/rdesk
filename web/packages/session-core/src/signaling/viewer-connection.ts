@@ -1,11 +1,12 @@
 // The browser's WebSocket to the gateway (WSS /v1/viewer/ws, docs/PROTOCOL.md). Framework-free
-// (ADR-0008): the UI subscribes to typed events. P12 extends this class with session signaling.
+// (ADR-0008): the UI subscribes to typed events.
 import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
 import {
   DevicePresenceState,
   type ErrorInfo,
   PingSchema,
   SessionEndReason,
+  SessionJoinSchema,
   type Signal,
   SubscribeDevicesSchema,
   type ViewerFrame,
@@ -150,6 +151,7 @@ export class ViewerConnection extends Emitter<ViewerConnectionEvents> {
   private attempt = 0;
   private everOpened = false;
   private wantDevices = false;
+  private joinedSession: string | null = null;
   private stopped = true;
   private retryTimer: unknown = null;
   private pingTimer: unknown = null;
@@ -190,6 +192,31 @@ export class ViewerConnection extends Emitter<ViewerConnectionEvents> {
   subscribeDevices(): void {
     this.wantDevices = true;
     if (this.ws?.readyState === OPEN) this.send({ case: 'subscribeDevices', value: create(SubscribeDevicesSchema) });
+  }
+
+  /**
+   * Attaches this connection to a granted session (SessionJoin). The join is sent again after every
+   * reconnect, so the session survives a short WebSocket drop (PROTOCOL.md §2.7).
+   */
+  joinSession(sessionId: string): void {
+    this.joinedSession = sessionId;
+    this.sendJoin();
+  }
+
+  /** Stops re-joining the session after reconnects; the server ends it through REST or timeouts. */
+  leaveSession(sessionId: string): void {
+    if (this.joinedSession === sessionId) this.joinedSession = null;
+  }
+
+  /** Relays a WebRTC signal to the agent. Returns false when the socket is not open. */
+  sendSignal(signal: Signal): boolean {
+    return this.send({ case: 'signal', value: signal }) !== 0n;
+  }
+
+  private sendJoin(): void {
+    if (this.joinedSession && this.ws?.readyState === OPEN) {
+      this.send({ case: 'sessionJoin', value: create(SessionJoinSchema, { sessionId: this.joinedSession }) });
+    }
   }
 
   /** Sends one frame if the socket is open. Returns its msg_id, or 0n when nothing was sent. */
@@ -241,6 +268,7 @@ export class ViewerConnection extends Emitter<ViewerConnectionEvents> {
     this.lastFrameAt = this.timers.now();
     this.setState('open');
     if (this.wantDevices) this.send({ case: 'subscribeDevices', value: create(SubscribeDevicesSchema) });
+    this.sendJoin();
     this.pingTimer = this.timers.setInterval(() => this.tick(), this.pingIntervalMs);
     this.emit('open', { reconnect });
   }
