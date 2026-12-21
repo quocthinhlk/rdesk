@@ -210,6 +210,15 @@ tasks:
         -derivedDataPath macos/build -destination 'generic/platform=macOS'
         CODE_SIGNING_ALLOWED={{.CODE_SIGNING_ALLOWED}} build -quiet
 
+  mac:dmg:
+    desc: Build RDesk.app (Release, universal) into macos/build/RDesk-<version>.dmg
+    deps: [mac:gen]
+    cmds:
+      - >-
+        xcodebuild -project {{.MAC_PROJECT}} -scheme RDesk -configuration Release
+        -derivedDataPath macos/build -destination 'generic/platform=macOS' clean build -quiet
+      - macos/scripts/make-dmg.sh macos/build/Build/Products/Release/RDesk.app macos/build
+
   mac:run:
     desc: Build and open RDesk; its icon appears in the menu bar
     deps: [mac:build]

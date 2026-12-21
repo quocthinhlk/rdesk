@@ -18,7 +18,12 @@ RDESK_SERVER_URL = https:/$()/rdesk.example.com
 `//` mở đầu chú thích trong xcconfig, nên phải viết `https:/$()/…`. Luôn ký bằng cùng một identity: quyền Ghi màn hình,
 Trợ năng và quyền đọc khoá trong Keychain đều gắn với chữ ký này.
 
-Nếu không có file này, bản build được ký ad hoc. Bản Debug mặc định trỏ tới `http://localhost:8080` (stack dev và e2e).
+Nếu không có file này, bản build được ký ad hoc. Bản Release mặc định trỏ tới `https://hollytrang.tech`
+(`macos/Config/Base.xcconfig`), bản Debug trỏ tới `http://localhost:8080` (stack dev và e2e).
+
+Bản ký ad hoc không có Team ID. Hardened runtime khi đó chặn nạp `WebRTC.framework` ("different Team IDs") và app
+crash ngay lúc mở. Vì vậy riêng bản ad hoc được thêm entitlement `com.apple.security.cs.disable-library-validation`
+(`Config/AdHoc.entitlements`). Khi đặt `DEVELOPMENT_TEAM`, entitlement này tự bỏ đi.
 
 Với bản ký ad hoc, mỗi lần build lại là một chữ ký mới. macOS coi đó là app khác nên quyền Screen Recording và
 Accessibility mất hiệu lực, dù tên helper vẫn còn bật trong Cài đặt hệ thống. Khi đó, gỡ `RDeskSessionHelper` khỏi
@@ -29,7 +34,11 @@ hai danh sách (nút −) rồi cấp lại. Ký bằng Apple Development thì k
 ```
 task mac:build      # macos/build/Build/Products/Debug/RDesk.app
 task mac:run        # build rồi mở app; biểu tượng hiện trên thanh menu
+task mac:dmg        # bản Release universal, build sạch: macos/build/RDesk-<version>.dmg
 ```
+
+DMG chưa notarize. Trên máy khác, lần đầu mở sẽ bị Gatekeeper chặn: chuột phải vào RDesk → **Open**, hoặc vào
+Cài đặt hệ thống → Quyền riêng tư & Bảo mật → **Open Anyway**.
 
 Muốn dùng lâu dài, hãy chép `RDesk.app` vào `/Applications` rồi mở từ đó. Khi mở lần đầu:
 

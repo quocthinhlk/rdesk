@@ -4,9 +4,9 @@
 RDESK_BUNDLE_ID_PREFIX = io.github.quocthinhlk.rdesk
 MARKETING_VERSION = 0.1.0
 
-// The RDesk server the app suggests; users can change it in Settings. Set yours in Signing.local.xcconfig.
+// The RDesk server the app suggests; users can change it in Settings. Signing.local.xcconfig may override it.
 // "//" starts a comment in xcconfig files, hence "$()" between the slashes.
-RDESK_SERVER_URL = https:/$()/rdesk.example.com
+RDESK_SERVER_URL = https:/$()/hollytrang.tech
 RDESK_SERVER_URL[config=Debug] = http:/$()/localhost:8080
 CURRENT_PROJECT_VERSION = 1
 
@@ -26,3 +26,9 @@ CODE_SIGN_IDENTITY = -
 DEVELOPMENT_TEAM =
 
 #include? "Signing.local.xcconfig"
+
+// Without a team, every signature is ad hoc and has no Team ID, so the hardened runtime's library
+// validation refuses WebRTC.framework and both binaries crash at launch. Ad hoc builds therefore get
+// AdHoc.entitlements; with DEVELOPMENT_TEAM set the lookup below names an unset variable and is empty.
+RDESK_ADHOC_ENTITLEMENTS_ = Config/AdHoc.entitlements
+CODE_SIGN_ENTITLEMENTS = $(RDESK_ADHOC_ENTITLEMENTS_$(DEVELOPMENT_TEAM))
