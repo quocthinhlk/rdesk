@@ -225,6 +225,7 @@ tasks:
       # Offline tests; with RDESK_LIVE_SERVER set (after task e2e:up) it also runs against the server.
       - swift test --package-path macos/Packages/Transport
       - swift test --package-path macos/Packages/Power
+      - swift test --package-path macos/Packages/Input
 
   mac:lint:
     dir: macos
