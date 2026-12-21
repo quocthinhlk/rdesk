@@ -31,10 +31,12 @@ func drawIcon(in ctx: CGContext) {
   ctx.saveGState()
   ctx.addPath(bodyPath)
   ctx.clip()
-  let gradient = CGGradient(
+  if let gradient = CGGradient(
     colorsSpace: CGColorSpace(name: CGColorSpace.sRGB), colors: [color(0x6B93FF), color(0x3A5FE0)] as CFArray,
-    locations: [0, 1])!
-  ctx.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 100), end: CGPoint(x: 512, y: 924), options: [])
+    locations: [0, 1])
+  {
+    ctx.drawLinearGradient(gradient, start: CGPoint(x: 512, y: 100), end: CGPoint(x: 512, y: 924), options: [])
+  }
   ctx.restoreGState()
 
   let white = color(0xFFFFFF)
@@ -83,15 +85,21 @@ func drawIcon(in ctx: CGContext) {
   ctx.strokePath()
 }
 
-func png(size: Int) -> Data {
-  let ctx = CGContext(
-    data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0,
-    space: CGColorSpace(name: CGColorSpace.sRGB)!, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+struct IconError: Error {}
+
+func png(size: Int) throws -> Data {
+  guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+    let ctx = CGContext(
+      data: nil, width: size, height: size, bitsPerComponent: 8, bytesPerRow: 0, space: space,
+      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+  else { throw IconError() }
   ctx.interpolationQuality = .high
   ctx.scaleBy(x: CGFloat(size) / canvas, y: CGFloat(size) / canvas)
   drawIcon(in: ctx)
-  let rep = NSBitmapImageRep(cgImage: ctx.makeImage()!)
-  return rep.representation(using: .png, properties: [:])!
+  guard let image = ctx.makeImage(),
+    let data = NSBitmapImageRep(cgImage: image).representation(using: .png, properties: [:])
+  else { throw IconError() }
+  return data
 }
 
 let catalog = URL(fileURLWithPath: "macos/Apps/RDesk/Assets.xcassets")
