@@ -95,7 +95,7 @@ jobs:
           --health-cmd "pg_isready -U rdesk -d rdesk" --health-interval 2s --health-timeout 3s --health-retries 30
     env:
       RDESK_DATABASE_URL: postgres://rdesk:ci@127.0.0.1:5432/rdesk?sslmode=disable
-      RDESK_PUBLIC_URL: http://127.0.0.1:18080
+      RDESK_PUBLIC_URL: http://localhost:18080
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-go@v7
