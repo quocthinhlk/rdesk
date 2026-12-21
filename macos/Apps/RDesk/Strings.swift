@@ -118,11 +118,44 @@ enum Strings {
     static let saved = "Saved."
   }
 
+  enum Session {
+    static let title = "Remote session"
+    static func controlledBy(_ viewer: String) -> String {
+      viewer.isEmpty ? "This Mac is being controlled" : "Being controlled from \(viewer)"
+    }
+    static func since(_ date: Date) -> String {
+      "Since \(date.formatted(date: .omitted, time: .shortened))"
+    }
+    static let direct = "Direct connection"
+    static let relay = "Through the relay server"
+    static let disconnect = "Disconnect"
+  }
+
   enum Notify {
     static let sessionTitle = "Remote control request"
     static func sessionDeclined(_ viewer: String) -> String {
       let from = viewer.isEmpty ? "" : " from \(viewer)"
-      return "A request\(from) was declined: this version of RDesk does not support remote sessions yet."
+      return "A request\(from) was declined: grant RDesk Screen Recording and Accessibility in System Settings."
+    }
+    static let startedTitle = "Remote session started"
+    static func started(_ viewer: String) -> String {
+      let from = viewer.isEmpty ? "" : " from \(viewer)"
+      return "This Mac is being controlled\(from). Use Disconnect in the RDesk menu to end it."
+    }
+    static let endedTitle = "Remote session ended"
+    static func ended(_ cause: SessionEndCause) -> String {
+      switch cause {
+      case .viewerDisconnected: return "The viewer disconnected."
+      case .endedOnMac: return "You ended the session on this Mac."
+      case .takenOver: return "Another browser took over the session."
+      case .connectionFailed: return "The connection to the viewer was lost."
+      case .viewerLost: return "The viewer stopped responding."
+      case .serverLost: return "The connection to the server was lost."
+      case .maxDuration: return "The session reached its time limit."
+      case .revoked: return "This Mac's access was revoked."
+      case .serverShutdown: return "The server is restarting."
+      case .error: return "The session ended because of an error."
+      }
     }
     static let revokedTitle = "RDesk lost access"
     static let revokedBody = "This Mac's token was revoked or expired. Open RDesk and enter a new token."

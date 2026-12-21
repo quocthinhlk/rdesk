@@ -43,12 +43,34 @@ struct MenuBarLabel: View {
   @Environment(\.openWindow) private var openWindow
 
   var body: some View {
-    Image(systemName: StatusLook(state: model.state, helperAvailable: model.helperAvailable).symbol)
+    label
       .task {
         await model.start()
         if model.shouldOpenWindowAtStartup { showMainWindow(openWindow) }
       }
   }
+}
+
+extension MenuBarLabel {
+  /// While a session runs the icon turns red, so the person at the Mac always sees it (CLAUDE.md §7.9).
+  @ViewBuilder private var label: some View {
+    if model.state?.activeSession != nil {
+      Image(nsImage: Self.controlledIcon)
+    } else {
+      Image(systemName: StatusLook(state: model.state, helperAvailable: model.helperAvailable).symbol)
+    }
+  }
+
+  /// Menu bar images are drawn as templates (monochrome) unless they say otherwise.
+  static let controlledIcon: NSImage = {
+    let config = NSImage.SymbolConfiguration(pointSize: 15, weight: .semibold)
+      .applying(NSImage.SymbolConfiguration(paletteColors: [.systemRed]))
+    let image =
+      NSImage(systemSymbolName: "record.circle.fill", accessibilityDescription: Strings.Session.title)?
+      .withSymbolConfiguration(config) ?? NSImage()
+    image.isTemplate = false
+    return image
+  }()
 }
 
 @MainActor
@@ -63,6 +85,12 @@ struct MenuContent: View {
 
   var body: some View {
     let look = StatusLook(state: model.state, helperAvailable: model.helperAvailable)
+    if let session = model.state?.activeSession {
+      Text(Strings.Session.controlledBy(session.viewerUserAgent))
+      Text(Strings.Session.since(session.startedAt))
+      Button(Strings.Session.disconnect) { Task { await model.endSession() } }
+      Divider()
+    }
     Text(look.text)
     if let record = model.state?.enrollment {
       Text("\(record.orgName) · \(record.serverURL)")
@@ -91,6 +119,9 @@ struct MainWindow: View {
       if !model.helperAvailable {
         Section { Label(Strings.helperStarting, systemImage: "hourglass") }
       } else if let state = model.state {
+        if let session = state.activeSession {
+          SessionSection(model: model, session: session)
+        }
         if let record = state.enrollment {
           DeviceSection(model: model, state: state, record: record)
           PermissionsSection(model: model, missing: state.permissionsMissing)
@@ -191,6 +222,23 @@ struct EnrollSection: View {
       preview = nil
     } else {
       preview = nil
+    }
+  }
+}
+
+struct SessionSection: View {
+  let model: AppModel
+  let session: ActiveSessionInfo
+
+  var body: some View {
+    Section(Strings.Session.title) {
+      Label(Strings.Session.controlledBy(session.viewerUserAgent), systemImage: "record.circle.fill")
+        .foregroundStyle(.red)
+      Text(Strings.Session.since(session.startedAt)).foregroundStyle(.secondary)
+      if let connection = session.connection {
+        Text(connection == .direct ? Strings.Session.direct : Strings.Session.relay).foregroundStyle(.secondary)
+      }
+      Button(Strings.Session.disconnect, role: .destructive) { Task { await model.endSession() } }
     }
   }
 }

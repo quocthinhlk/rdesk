@@ -138,6 +138,19 @@ import Testing
       let decoded = try XPCCodec.decode(HelperReply<HelperState>.self, from: XPCCodec.encode(reply))
       #expect(try decoded.get() == state)
     }
+    let session = ActiveSessionInfo(
+      sessionID: "s-1", viewerUserAgent: "Edge 143", startedAt: Date(timeIntervalSince1970: 1_700_000_100),
+      connection: .relay)
+    let busy = HelperState(
+      enrollment: record, connection: .online(deviceName: "Mac"), permissionsMissing: [], keepAwake: true,
+      helperVersion: "0.1.0 (1)", lastRevokedAt: nil, activeSession: session)
+    #expect(try XPCCodec.decode(HelperState.self, from: XPCCodec.encode(busy)) == busy)
+    for event in [HelperEvent.sessionStarted(viewerUserAgent: "Edge"), .sessionEnded(cause: .takenOver)] {
+      #expect(try XPCCodec.decode(HelperEvent.self, from: XPCCodec.encode(event)) == event)
+    }
+    #expect(SessionEndCause(.iceFailed) == .connectionFailed)
+    #expect(SessionConnection(.relayTls) == .relay)
+
     let failure = HelperReply<HelperState>.failure(HelperError(.tokenInvalid))
     let decoded = try XPCCodec.decode(HelperReply<HelperState>.self, from: XPCCodec.encode(failure))
     #expect(throws: HelperError(.tokenInvalid)) { try decoded.get() }

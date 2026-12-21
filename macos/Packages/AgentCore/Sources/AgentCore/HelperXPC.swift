@@ -27,6 +27,8 @@ public enum HelperService {
   func reconnect(reply: @escaping @Sendable (Data) -> Void)
   /// Asks macOS for a permission on behalf of the helper (`PermissionKind.rawValue`). Reply: `HelperReply<HelperState>`.
   func requestPermission(_ permission: String, reply: @escaping @Sendable (Data) -> Void)
+  /// Ends the running control session from the Mac (CLAUDE.md §7.9). Reply: `HelperReply<HelperState>`.
+  func endSession(reply: @escaping @Sendable (Data) -> Void)
   /// Disconnects and exits; launchd does not restart a clean exit. Reply: `HelperReply<HelperState>`.
   func shutdown(reply: @escaping @Sendable (Data) -> Void)
 }
@@ -74,6 +76,41 @@ public struct EnrollmentRecord: Codable, Sendable, Equatable {
   }
 }
 
+/// The control session running on this Mac.
+public struct ActiveSessionInfo: Codable, Sendable, Equatable {
+  public let sessionID: String
+  public let viewerUserAgent: String
+  public let startedAt: Date
+  /// How the media travels, once connected.
+  public var connection: SessionConnection?
+
+  public init(sessionID: String, viewerUserAgent: String, startedAt: Date, connection: SessionConnection? = nil) {
+    self.sessionID = sessionID
+    self.viewerUserAgent = viewerUserAgent
+    self.startedAt = startedAt
+    self.connection = connection
+  }
+}
+
+public enum SessionConnection: String, Codable, Sendable {
+  case direct
+  case relay
+}
+
+/// Why a session ended, as the app explains it.
+public enum SessionEndCause: String, Codable, Sendable {
+  case viewerDisconnected
+  case endedOnMac
+  case takenOver
+  case connectionFailed
+  case viewerLost
+  case serverLost
+  case maxDuration
+  case revoked
+  case serverShutdown
+  case error
+}
+
 public struct HelperState: Codable, Sendable, Equatable {
   public var enrollment: EnrollmentRecord?
   public var connection: ConnectionStatus
@@ -82,10 +119,12 @@ public struct HelperState: Codable, Sendable, Equatable {
   public var helperVersion: String
   /// The last device was revoked or expired: the app asks for a new token.
   public var lastRevokedAt: Date?
+  /// Shown in the menu bar for as long as it runs (CLAUDE.md §7.9).
+  public var activeSession: ActiveSessionInfo?
 
   public init(
     enrollment: EnrollmentRecord?, connection: ConnectionStatus, permissionsMissing: [PermissionKind],
-    keepAwake: Bool, helperVersion: String, lastRevokedAt: Date?
+    keepAwake: Bool, helperVersion: String, lastRevokedAt: Date?, activeSession: ActiveSessionInfo? = nil
   ) {
     self.enrollment = enrollment
     self.connection = connection
@@ -93,13 +132,17 @@ public struct HelperState: Codable, Sendable, Equatable {
     self.keepAwake = keepAwake
     self.helperVersion = helperVersion
     self.lastRevokedAt = lastRevokedAt
+    self.activeSession = activeSession
   }
 }
 
 public enum HelperEvent: Codable, Sendable, Equatable {
   case state(HelperState)
-  /// A viewer asked for a session that the agent declined (stage 2 has no capture yet).
+  /// A viewer asked for a session that the agent declined (a permission is missing).
   case sessionDeclined(viewerUserAgent: String)
+  /// A viewer started controlling this Mac.
+  case sessionStarted(viewerUserAgent: String)
+  case sessionEnded(cause: SessionEndCause)
   /// The device was revoked or its access expired.
   case revoked
 }

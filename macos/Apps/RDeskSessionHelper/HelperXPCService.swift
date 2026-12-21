@@ -93,6 +93,10 @@ final class HelperXPCService: NSObject, HelperXPC, @unchecked Sendable {
     }
   }
 
+  func endSession(reply: @escaping @Sendable (Data) -> Void) {
+    respond(reply) { await self.controller.endSession() }
+  }
+
   func shutdown(reply: @escaping @Sendable (Data) -> Void) {
     Task {
       await controller.shutdown()

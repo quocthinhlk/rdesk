@@ -1,6 +1,8 @@
 import AgentCore
 import DeviceIdentity
 import Foundation
+import Input
+import Media
 import Power
 import RDProto
 import Transport
@@ -71,11 +73,15 @@ actor AgentController {
   private var clients: [ObjectIdentifier: ClientLink] = [:]
   private var power: PowerMonitor?
   private var permissionTask: Task<Void, Never>?
+  private var sessions: SessionCoordinator?
+  private var sessionPump: Task<Void, Never>?
+  private var activeSession: ActiveSessionInfo?
 
   var state: HelperState {
     HelperState(
       enrollment: stored.enrollment, connection: connectionStatus, permissionsMissing: permissionsMissing,
-      keepAwake: stored.keepAwake, helperVersion: version.description, lastRevokedAt: stored.lastRevokedAt)
+      keepAwake: stored.keepAwake, helperVersion: version.description, lastRevokedAt: stored.lastRevokedAt,
+      activeSession: activeSession)
   }
 
   // MARK: - Lifecycle
@@ -93,6 +99,7 @@ actor AgentController {
         await self?.refreshPermissions()
       }
     }
+    makeSessions()
     log.info("helper \(self.version.description, privacy: .public) started")
     startConnection()
   }
@@ -100,6 +107,7 @@ actor AgentController {
   func shutdown() async {
     permissionTask?.cancel()
     power?.stop()
+    await sessions?.disconnectLocally()
     await connection?.stop()
     preventer.setEnabled(false)
     log.info("helper stopping")
@@ -187,6 +195,7 @@ actor AgentController {
 
   /// Forgets the device on this Mac. The server keeps the device until the token is revoked on the web.
   func unenroll() async -> HelperState {
+    await sessions?.disconnectLocally()
     await connection?.stop()
     connection = nil
     statusPump?.cancel()
@@ -263,17 +272,21 @@ actor AgentController {
     // The handler is synchronous; a stream keeps the status changes in order.
     let (statuses, continuation) = AsyncStream.makeStream(of: ConnectionStatus.self)
     let log = self.log
+    guard let sessions else { return }
+    var handlers = sessions.handlers(
+      status: { continuation.yield($0) }, log: { message in log.info("\(message, privacy: .public)") })
+    let decide = handlers.sessionRequest
+    handlers.sessionRequest = { [weak self] request in
+      let reason = await decide(request)
+      if reason != nil { await self?.sessionDeclined(request) }
+      return reason
+    }
     let connection = AgentConnection(
       endpoint: endpoint, identity: AgentIdentity(deviceID: record.deviceID, signer: key),
       info: AgentInfo(agentVersion: version.description, osVersion: Self.osVersion),
-      dialer: URLSessionWebSocketDialer(),
-      handlers: AgentHandlers(
-        status: { continuation.yield($0) },
-        sessionRequest: { [weak self] request in
-          await self?.sessionRequested(request) ?? .error
-        },
-        log: { message in log.info("\(message, privacy: .public)") }))
+      dialer: URLSessionWebSocketDialer(), handlers: handlers)
     self.connection = connection
+    Task { await sessions.bind(send: { [weak connection] payload in await connection?.sendSession(payload) ?? false }) }
     statusPump = Task { [weak self] in
       for await status in statuses { await self?.connectionChanged(status) }
     }
@@ -289,6 +302,7 @@ actor AgentController {
     switch status {
     case .revoked:
       log.notice("device revoked or its access expired; deleting the key")
+      await sessions?.disconnectLocally()
       await connection?.stop()
       connection = nil
       statusPump?.cancel()
@@ -312,11 +326,49 @@ actor AgentController {
     publishState()
   }
 
-  /// Sessions need capture and WebRTC (stage 3): decline, and tell the app so it can notify the user.
-  private func sessionRequested(_ request: SessionRequestInfo) -> Rdesk_V1_SessionRejectReason {
-    log.notice("declined a session request: sessions are not supported by this version")
+  // MARK: - Sessions
+
+  private func makeSessions() {
+    let (events, continuation) = AsyncStream.makeStream(of: SessionEvent.self)
+    let log = self.log
+    let checker = permissions
+    sessions = SessionCoordinator(
+      factory: ScreenSessionMediaFactory(log: { message in log.info("\(message, privacy: .public)") }),
+      input: MacInputInjector(),
+      permissionsMissing: { checker.missing().map(\.wire) },
+      agentStatus: { MacStatus.current(permissionsMissing: checker.missing().map(\.wire)) },
+      onEvent: { continuation.yield($0) },
+      log: { message in log.info("\(message, privacy: .public)") })
+    sessionPump = Task { [weak self] in
+      for await event in events { await self?.sessionChanged(event) }
+    }
+  }
+
+  private func sessionDeclined(_ request: SessionRequestInfo) {
+    log.notice("declined a session request: a permission is missing")
     broadcast(.sessionDeclined(viewerUserAgent: request.viewerUserAgent))
-    return permissionsMissing.isEmpty ? .error : .permissionsMissing
+  }
+
+  private func sessionChanged(_ event: SessionEvent) {
+    switch event {
+    case .started(let id, let viewer):
+      activeSession = ActiveSessionInfo(sessionID: id, viewerUserAgent: viewer, startedAt: Date())
+      broadcast(.sessionStarted(viewerUserAgent: viewer))
+    case .connected(let id, let type):
+      guard activeSession?.sessionID == id else { return }
+      activeSession?.connection = SessionConnection(type)
+    case .ended(let id, let reason):
+      guard activeSession?.sessionID == id else { return }
+      activeSession = nil
+      broadcast(.sessionEnded(cause: SessionEndCause(reason)))
+    }
+    publishState()
+  }
+
+  /// The person at the Mac ends the session (CLAUDE.md §7.9).
+  func endSession() async -> HelperState {
+    await sessions?.disconnectLocally()
+    return state
   }
 
   // MARK: - Helpers

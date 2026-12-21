@@ -18,6 +18,12 @@ packages:
     path: Packages/Transport
   Power:
     path: Packages/Power
+  Capture:
+    path: Packages/Capture
+  Media:
+    path: Packages/Media
+  Input:
+    path: Packages/Input
 targets:
   RDesk:
     type: application
@@ -35,6 +41,8 @@ targets:
             subpath: Contents/Library/LaunchAgents
     dependencies:
       - package: AgentCore
+      # Embeds WebRTC.framework in Contents/Frameworks, where the helper looks for it (@executable_path/../Frameworks).
+      - package: Media
       - target: RDeskSessionHelper
         embed: true
         codeSign: false
@@ -65,6 +73,8 @@ targets:
       - package: DeviceIdentity
       - package: Transport
       - package: Power
+      - package: Media
+      - package: Input
     info:
       path: Apps/RDeskSessionHelper/Info.plist
       properties:

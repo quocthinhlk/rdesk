@@ -135,6 +135,15 @@ final class AppModel {
       if settings.notifyOnSession {
         notifier.post(title: Strings.Notify.sessionTitle, body: Strings.Notify.sessionDeclined(viewer))
       }
+    case .sessionStarted(let viewer):
+      if settings.notifyOnSession {
+        notifier.post(title: Strings.Notify.startedTitle, body: Strings.Notify.started(viewer))
+      }
+    case .sessionEnded(let cause):
+      // The person at the Mac knows when they ended it themselves.
+      if settings.notifyOnSession, cause != .endedOnMac {
+        notifier.post(title: Strings.Notify.endedTitle, body: Strings.Notify.ended(cause))
+      }
     case .revoked:
       notifier.post(title: Strings.Notify.revokedTitle, body: Strings.Notify.revokedBody)
     }
@@ -189,6 +198,11 @@ final class AppModel {
   @discardableResult
   func unenroll() async -> Bool {
     await perform { try await client.call(HelperState.self) { $0.unenroll(reply: $1) } }
+  }
+
+  /// Ends the running session at once (CLAUDE.md §7.9).
+  func endSession() async {
+    _ = await perform { try await client.call(HelperState.self) { $0.endSession(reply: $1) } }
   }
 
   func reconnect() async {

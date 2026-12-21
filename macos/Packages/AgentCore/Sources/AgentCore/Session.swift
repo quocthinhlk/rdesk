@@ -159,3 +159,29 @@ public enum SessionEvent: Sendable, Equatable {
   case connected(sessionID: String, type: Rdesk_V1_ConnectionType)
   case ended(sessionID: String, reason: Rdesk_V1_SessionEndReason)
 }
+
+extension SessionEndCause {
+  public init(_ reason: Rdesk_V1_SessionEndReason) {
+    switch reason {
+    case .userDisconnect: self = .viewerDisconnected
+    case .agentDisconnect: self = .endedOnMac
+    case .takenOver: self = .takenOver
+    case .agentTimeout, .iceFailed: self = .connectionFailed
+    case .viewerLost: self = .viewerLost
+    case .agentLost: self = .serverLost
+    case .maxDuration: self = .maxDuration
+    case .deviceRevoked: self = .revoked
+    case .serverShutdown: self = .serverShutdown
+    default: self = .error
+    }
+  }
+}
+
+extension SessionConnection {
+  public init(_ type: Rdesk_V1_ConnectionType) {
+    switch type {
+    case .relayUdp, .relayTcp, .relayTls: self = .relay
+    default: self = .direct
+    }
+  }
+}
