@@ -13,7 +13,6 @@ import (
 	deviceshandler "github.com/quocthinhlk/rdesk/server/internal/devices/handler"
 	"github.com/quocthinhlk/rdesk/server/internal/gateway"
 	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
-	newshandler "github.com/quocthinhlk/rdesk/server/internal/news/handler"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/config"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/httpx"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/metrics"
@@ -59,8 +58,6 @@ type Options struct {
 	// leaves the WebSocket routes answering 501.
 	Sessions *remotehandler.Handler
 	Gateway  *gateway.Gateway
-	// News serves the public headlines; nil leaves GET /v1/news answering 501.
-	News *newshandler.Handler
 }
 
 // handlers is the strict server. Module handlers are embedded at depth 1; the fallback's methods
@@ -70,7 +67,6 @@ type handlers struct {
 	*identityHandler
 	*devicesHandler
 	*sessionsHandler
-	*newsHandler
 	fallback
 }
 
@@ -79,7 +75,6 @@ type (
 	identityHandler = identityhandler.Handler
 	devicesHandler  = deviceshandler.Handler
 	sessionsHandler = remotehandler.Handler
-	newsHandler     = newshandler.Handler
 )
 
 type fallback struct{ NotImplemented }
@@ -95,7 +90,7 @@ func NewHandler(o Options) http.Handler {
 		HSTS:           !o.Config.IsDev(),
 	})
 
-	h := handlers{healthHandler: &healthHandler{db: o.DB}, identityHandler: o.Identity, devicesHandler: o.Devices, sessionsHandler: o.Sessions, newsHandler: o.News}
+	h := handlers{healthHandler: &healthHandler{db: o.DB}, identityHandler: o.Identity, devicesHandler: o.Devices, sessionsHandler: o.Sessions}
 	strict := api.NewStrictHandlerWithOptions(h, []api.StrictMiddlewareFunc{identityhandler.RequireSession(o.Auth)},
 		api.StrictHTTPServerOptions{
 			RequestErrorHandlerFunc:  httpx.WriteRequestError,

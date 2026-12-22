@@ -529,26 +529,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/news": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Technology headlines
-         * @description Top stories from public sources (Hacker News, DEV), refreshed by the server every few minutes and served from memory. Open to everyone; the browser never calls the sources.
-         */
-        get: operations["listNews"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -590,37 +570,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        NewsList: {
-            items: components["schemas"]["NewsItem"][];
-            /**
-             * Format: date-time
-             * @description When the list was last refreshed.
-             */
-            updatedAt?: string;
-        };
-        NewsItem: {
-            title: string;
-            /**
-             * Format: uri
-             * @description The original article (http or https only).
-             */
-            url: string;
-            /** @enum {string} */
-            source: "hackernews" | "devto";
-            /** @description Host name of the article, without "www.". */
-            site: string;
-            /** Format: date-time */
-            publishedAt: string;
-            /** @description Points on Hacker News, reactions on DEV. */
-            score?: number;
-            comments?: number;
-            /**
-             * Format: uri
-             * @description The discussion page on the source.
-             */
-            discussionUrl?: string;
-            author?: string;
-        };
         /** @description RFC 9457 problem details, with a stable machine-readable `code`. */
         Problem: {
             /**
@@ -1765,26 +1714,6 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             403: components["responses"]["Forbidden"];
-        };
-    };
-    listNews: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description The headlines, newest refresh first; empty until the first refresh succeeds. */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NewsList"];
-                };
-            };
         };
     };
     getHealth: {

@@ -16,7 +16,6 @@ import (
 	"github.com/quocthinhlk/rdesk/server/internal/gateway"
 	identityhandler "github.com/quocthinhlk/rdesk/server/internal/identity/handler"
 	identitysvc "github.com/quocthinhlk/rdesk/server/internal/identity/service"
-	newshandler "github.com/quocthinhlk/rdesk/server/internal/news/handler"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/clock"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/db"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/log"
@@ -84,13 +83,6 @@ func serve(ctx context.Context, e *env, role app.Role) error {
 		Identity: identityhandler.New(svcs.Identity), Auth: svcs.Identity,
 		Devices:  deviceshandler.New(svcs.Devices).WithEnricher(app.NewDeviceEnricher(svcs)),
 		Sessions: remotehandler.New(svcs.Remote),
-		News:     newshandler.New(svcs.News),
-	}
-	// Headlines for the landing page, fetched in the background wherever REST is served.
-	newsCtx, stopNews := context.WithCancel(context.WithoutCancel(ctx))
-	defer stopNews()
-	if role == app.RoleAll || role == app.RoleAPI {
-		go svcs.News.Run(newsCtx)
 	}
 	// The gateway keeps live sessions and sockets in this process, so it runs wherever REST does too
 	// (Phase 1 uses --role=all).

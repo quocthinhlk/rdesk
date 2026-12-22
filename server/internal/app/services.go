@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"fmt"
-	"log/slog"
 	"net/netip"
 	"time"
 
@@ -11,7 +10,6 @@ import (
 	devicessvc "github.com/quocthinhlk/rdesk/server/internal/devices/service"
 	"github.com/quocthinhlk/rdesk/server/internal/gateway"
 	identitysvc "github.com/quocthinhlk/rdesk/server/internal/identity/service"
-	newssvc "github.com/quocthinhlk/rdesk/server/internal/news/service"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/authz"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/bus"
 	"github.com/quocthinhlk/rdesk/server/internal/platform/clock"
@@ -30,8 +28,6 @@ type Services struct {
 	Identity *identitysvc.Service
 	Devices  *devicessvc.Service
 	Remote   *remotesvc.Service
-	// News keeps the landing page's headlines; Run it to refresh them.
-	News *newssvc.Service
 	// Bus carries events between modules inside this process, for example device.revoked.
 	Bus bus.Bus
 	// Presence and Tracker hold the online state of devices (P08).
@@ -44,7 +40,6 @@ type ServicesConfig struct {
 	Identity       identitysvc.Config
 	Devices        devicessvc.Config
 	Remote         remotesvc.Config
-	News           newssvc.Config
 	PresenceWindow time.Duration
 }
 
@@ -52,7 +47,7 @@ type ServicesConfig struct {
 func DefaultServicesConfig(c *config.Config) ServicesConfig {
 	return ServicesConfig{
 		Identity: identitysvc.DefaultConfig(c), Devices: devicessvc.DefaultConfig(c),
-		Remote: remotesvc.DefaultConfig(c), News: newssvc.DefaultConfig(c), PresenceWindow: c.PresenceTimeout,
+		Remote: remotesvc.DefaultConfig(c), PresenceWindow: c.PresenceTimeout,
 	}
 }
 
@@ -82,7 +77,6 @@ func NewServices(pool identitysvc.DB, clk clock.Clock, dataKey []byte, cfg Servi
 	tracker := gateway.NewTracker(store, events, clk, cfg.PresenceWindow)
 	remote := remotesvc.New(cfg.Remote, pool, clk, audit, events, devices, tracker, totpConfirmer{id}, m)
 	return &Services{
-		News:  newssvc.New(cfg.News, nil, clk, slog.Default()),
 		Audit: audit, Tenancy: tenancy, Identity: id, Bus: events, Devices: devices, Remote: remote,
 		Presence: store, Tracker: tracker,
 	}, nil
