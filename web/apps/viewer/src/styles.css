@@ -1,1 +1,7 @@
 @import "@rdesk/ui/styles.css";
+
+/* The public self learning site uses the favicon's blue. */
+@theme {
+  --color-brand: #6b93ff;
+  --color-brand-strong: #4f7cff;
+}

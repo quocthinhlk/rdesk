@@ -90,60 +90,43 @@ test.describe('auth', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('visitors see a reading list, with no way into the app', async ({ page }) => {
-    // The server's headlines come from the internet; the test serves its own.
-    await page.route('**/v1/news', (route) =>
-      route.fulfill({
-        json: {
-          updatedAt: '2026-12-22T10:00:00Z',
-          items: [
-            {
-              title: 'A tiny compiler, explained',
-              url: 'https://example.com/compiler',
-              source: 'hackernews',
-              site: 'example.com',
-              publishedAt: '2026-12-22T08:00:00Z',
-              score: 120,
-              comments: 40,
-              discussionUrl: 'https://news.ycombinator.com/item?id=1',
-              author: 'ada',
-            },
-            {
-              title: 'Rust ownership in ten minutes',
-              url: 'https://dev.to/carol/rust',
-              source: 'devto',
-              site: 'dev.to',
-              publishedAt: '2026-12-22T09:00:00Z',
-              score: 30,
-              comments: 2,
-              discussionUrl: 'https://dev.to/carol/rust',
-              author: 'Carol',
-            },
-          ],
-        },
-      }),
-    );
+  test('visitors see the courses, with no way into the app', async ({ page }) => {
     await page.goto('/');
     await expect(page).toHaveTitle('selflearning.tech');
-    const list = page.getByTestId('news-list');
-    await expect(list.getByRole('listitem')).toHaveCount(2);
-    await expect(list.getByRole('link', { name: /A tiny compiler, explained/ })).toHaveAttribute(
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('Learn marketing, AI and the web');
+
+    // A category opens the course list filtered to it.
+    await page
+      .locator('#categories')
+      .getByRole('link', { name: /Marketing/ })
+      .click();
+    await expect(page).toHaveURL(/\/courses\?category=marketing$/);
+    const list = page.getByTestId('course-list');
+    await expect(list.getByRole('listitem')).toHaveCount(3);
+    await page.getByRole('button', { name: 'All', exact: true }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(12);
+
+    // A course has its own page with a syllabus and free material.
+    await list.getByRole('link', { name: /SEO and content marketing/ }).click();
+    await expect(page).toHaveURL(/\/courses\/seo-and-content$/);
+    await expect(page).toHaveTitle('SEO and content marketing · self learning');
+    await expect(page.getByRole('heading', { name: 'Syllabus' })).toBeVisible();
+    await expect(page.getByRole('link', { name: /Beginner's Guide to SEO/ })).toHaveAttribute(
       'href',
-      'https://example.com/compiler',
+      'https://moz.com/beginners-guide-to-seo',
     );
-    await expect(list.getByText('120 points')).toBeVisible();
-    await page.getByRole('button', { name: 'DEV', exact: true }).click();
-    await expect(list.getByRole('listitem')).toHaveCount(1);
-    await expect(list.getByRole('link', { name: /Rust ownership/ })).toBeVisible();
-    // The checklist is kept in this browser.
-    const git = page.getByRole('checkbox', { name: 'Make a Git repository and push it' });
-    await git.check({ force: true });
-    await expect(page.getByText('1 of 6 done')).toBeVisible();
-    await page.reload();
-    await expect(git).toBeChecked();
-    // Nothing on the page leads to the app.
-    await expect(page.locator('a[href^="/"]')).toHaveCount(0);
-    await expect(page.getByText(/sign in|RDesk|remote/i)).toHaveCount(0);
+
+    // An unknown course says so.
+    await page.goto('/courses/nope');
+    await expect(page.getByRole('heading', { name: 'Course not found' })).toBeVisible();
+
+    // Nothing on the public pages leads to the app.
+    for (const path of ['/', '/courses', '/courses/html-and-css']) {
+      await page.goto(path);
+      const hrefs = await page.locator('a[href^="/"]').evaluateAll((links) => links.map((a) => a.getAttribute('href')));
+      expect(hrefs.filter((h) => h !== '/' && !h?.startsWith('/courses') && !h?.startsWith('/#'))).toEqual([]);
+      await expect(page.getByText(/sign in|RDesk|remote/i)).toHaveCount(0);
+    }
   });
 
   test('a signed-in user opening / goes to the devices', async ({ page }) => {

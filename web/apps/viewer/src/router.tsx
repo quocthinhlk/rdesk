@@ -2,8 +2,10 @@ import { lazy, type ReactNode, Suspense } from 'react';
 import { createBrowserRouter } from 'react-router';
 import { RedirectIfSignedIn, RequireAuth } from './auth/guards.tsx';
 import { FullPageSpinner } from './components/full-page-spinner.tsx';
+import { CoursePage } from './landing/course-page.tsx';
+import { CoursesPage } from './landing/courses-page.tsx';
+import { HomePage } from './landing/home-page.tsx';
 import { ForgotPasswordPage } from './routes/forgot-password.tsx';
-import { HomePage } from './routes/home.tsx';
 import { LoginPage } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
 import { TotpPage } from './routes/totp.tsx';
@@ -24,6 +26,9 @@ const publicPage = (node: ReactNode) => <RedirectIfSignedIn>{node}</RedirectIfSi
 export const router = createBrowserRouter([
   // Home: a welcome for visitors; a signed-in account goes where it belongs.
   { path: '/', element: publicPage(<HomePage />) },
+  // The course pages are open to everyone, signed in or not.
+  { path: '/courses', element: <CoursesPage /> },
+  { path: '/courses/:slug', element: <CoursePage /> },
   { path: '/login', element: publicPage(<LoginPage />) },
   { path: '/login/totp', element: publicPage(<TotpPage />) },
   { path: '/login/totp-setup', element: publicPage(<TotpSetupPage />) },
