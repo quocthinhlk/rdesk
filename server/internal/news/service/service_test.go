@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/quocthinhlk/rdesk/server/internal/platform/clock"
+	"github.com/quocthinhlk/rdesk/server/internal/platform/config"
 )
 
 const hnBody = `{"hits":[
@@ -94,5 +95,12 @@ func TestNoSourcesMeansNoWork(t *testing.T) {
 	case <-done:
 	case <-time.After(time.Second):
 		t.Fatal("Run kept going without sources")
+	}
+}
+
+func TestDefaultConfigTurnsSourcesOff(t *testing.T) {
+	cfg := DefaultConfig(&config.Config{NewsHackerNewsURL: "OFF", NewsDevToURL: "https://dev.to/api/articles"})
+	if cfg.HackerNewsURL != "" || cfg.DevToURL != "https://dev.to/api/articles" {
+		t.Fatalf("cfg = %+v", cfg)
 	}
 }

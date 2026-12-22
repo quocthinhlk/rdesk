@@ -56,8 +56,16 @@ type Config struct {
 }
 
 // DefaultConfig returns the production settings.
+// A URL of "off" turns that source off.
 func DefaultConfig(c *config.Config) Config {
-	return Config{HackerNewsURL: c.NewsHackerNewsURL, DevToURL: c.NewsDevToURL, Refresh: c.NewsRefresh}
+	return Config{HackerNewsURL: sourceURL(c.NewsHackerNewsURL), DevToURL: sourceURL(c.NewsDevToURL), Refresh: c.NewsRefresh}
+}
+
+func sourceURL(v string) string {
+	if strings.EqualFold(strings.TrimSpace(v), "off") {
+		return ""
+	}
+	return v
 }
 
 // Service fetches and caches the headlines.
