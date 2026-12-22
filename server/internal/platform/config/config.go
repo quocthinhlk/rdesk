@@ -63,6 +63,11 @@ type Config struct {
 	STUNURLs   []string      `env:"RDESK_STUN_URLS" envSeparator:","`
 	TURNTTL    time.Duration `env:"RDESK_TURN_TTL" envDefault:"10m"`
 
+	// Headlines for the public landing page. An empty URL turns that source off.
+	NewsHackerNewsURL string        `env:"RDESK_NEWS_HACKERNEWS_URL" envDefault:"https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40"`
+	NewsDevToURL      string        `env:"RDESK_NEWS_DEVTO_URL" envDefault:"https://dev.to/api/articles?top=1&per_page=40"`
+	NewsRefresh       time.Duration `env:"RDESK_NEWS_REFRESH" envDefault:"15m"`
+
 	// Parsed values, filled by Load.
 	PublicOrigin    *url.URL       `env:"-"`
 	TrustedPrefixes []netip.Prefix `env:"-"`

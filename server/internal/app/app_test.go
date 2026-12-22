@@ -168,3 +168,12 @@ func TestMetricsAreNotOnThePublicPort(t *testing.T) {
 		t.Fatalf("/metrics on the public handler: %d", code)
 	}
 }
+
+// The landing page reads the headlines without a session.
+func TestNewsIsPublic(t *testing.T) {
+	srv := newServer(t, app.RoleAll, &fakeDB{})
+	code, body := do(t, srv, "GET", "/v1/news")
+	if items, ok := body["items"].([]any); code != 200 || !ok || len(items) != 0 {
+		t.Fatalf("news: %d %v", code, body)
+	}
+}

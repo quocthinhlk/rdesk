@@ -34,6 +34,8 @@ tags:
     description: Called by the macOS agent, not by the browser.
   - name: websocket
     description: WebSocket upgrades. The handlers are written by hand, not generated.
+  - name: news
+    description: Public technology headlines for the landing page, gathered from public sources.
   - name: health
     description: Probes for the reverse proxy and container runtime.
 
@@ -733,6 +735,23 @@ paths:
         "403":
           $ref: "#/components/responses/Forbidden"
 
+  /v1/news:
+    get:
+      tags: [news]
+      operationId: listNews
+      summary: Technology headlines
+      description: >-
+        Top stories from public sources (Hacker News, DEV), refreshed by the server every few
+        minutes and served from memory. Open to everyone; the browser never calls the sources.
+      security: []
+      responses:
+        "200":
+          description: The headlines, newest refresh first; empty until the first refresh succeeds.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/NewsList"
+
   /healthz:
     get:
       tags: [health]
@@ -869,6 +888,52 @@ components:
             $ref: "#/components/schemas/Problem"
 
   schemas:
+    NewsList:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          maxItems: 60
+          items:
+            $ref: "#/components/schemas/NewsItem"
+        updatedAt:
+          type: string
+          format: date-time
+          description: When the list was last refreshed.
+
+    NewsItem:
+      type: object
+      required: [title, url, source, site, publishedAt]
+      properties:
+        title:
+          type: string
+          maxLength: 300
+        url:
+          type: string
+          format: uri
+          description: The original article (http or https only).
+        source:
+          type: string
+          enum: [hackernews, devto]
+        site:
+          type: string
+          description: Host name of the article, without "www.".
+        publishedAt:
+          type: string
+          format: date-time
+        score:
+          type: integer
+          description: Points on Hacker News, reactions on DEV.
+        comments:
+          type: integer
+        discussionUrl:
+          type: string
+          format: uri
+          description: The discussion page on the source.
+        author:
+          type: string
+
     Problem:
       type: object
       description: RFC 9457 problem details, with a stable machine-readable `code`.

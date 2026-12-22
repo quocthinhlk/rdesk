@@ -157,3 +157,8 @@ func (NotImplemented) CreateToken(context.Context, api.CreateTokenRequestObject)
 func (NotImplemented) RevokeToken(context.Context, api.RevokeTokenRequestObject) (api.RevokeTokenResponseObject, error) {
 	return nil, apperr.ErrNotImplemented
 }
+
+// ListNews is not implemented yet.
+func (NotImplemented) ListNews(context.Context, api.ListNewsRequestObject) (api.ListNewsResponseObject, error) {
+	return nil, apperr.ErrNotImplemented
+}

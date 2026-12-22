@@ -50,7 +50,7 @@ func metaFrom(ctx context.Context) service.RequestMeta {
 // publicOps need no session.
 var publicOps = map[string]bool{
 	"Login": true, "RecoverPassword": true, "PreviewEnrollment": true, "EnrollDevice": true,
-	"GetHealth": true, "GetReadiness": true,
+	"GetHealth": true, "GetReadiness": true, "ListNews": true,
 }
 
 // preMFAOps accept a session that has passed the password but not the TOTP step.
