@@ -84,7 +84,9 @@ tài liệu miễn phí của nhà phát hành gốc), và `/courses?category=` 
 `/courses/:slug/lessons/:module-:bài` gồm phần giảng, ý chính, bài tập và quiz; tiến độ học lưu trong `localStorage`
 (`selflearning.progress`). Danh mục khóa nằm trong `apps/viewer/src/landing/catalog.ts`, nội dung bài nằm trong
 `apps/viewer/src/landing/content/<slug>.ts` (mỗi khóa một chunk, chỉ tải khi mở bài), không gọi server. Test
-`landing/content.test.ts` bắt nội dung khớp giáo trình và chỉ link tới tài liệu của khóa. Không có link nào vào app; muốn đăng nhập thì gõ `/login`.
+`landing/content.test.ts` bắt nội dung khớp giáo trình và chỉ link tới tài liệu của khóa. Trang công khai có chế độ sáng/tối
+(nút ở header, lưu ở `selflearning.theme`, mặc định theo hệ điều hành); chế độ sáng đổi bảng màu bằng biến CSS trong
+`.site[data-theme="light"]` (`styles.css`), không ảnh hưởng giao diện RDesk sau khi đăng nhập. Không có link nào vào app; muốn đăng nhập thì gõ `/login`.
 Người đã đăng nhập vào `/` được chuyển sang `/devices`; các trang `/courses` mở cho mọi người. Tiêu đề tab là
 "selflearning.tech" hoặc "<khóa học> · self learning" ở trang công khai, "RDesk" sau khi đăng nhập. Logic phiên nằm trong `packages/session-core`, không phụ thuộc React ([ADR-0008](adr/0008-framework-free-session-core.md)). `packages/api-client` và `packages/proto` chứa code sinh từ contract.
 

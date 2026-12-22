@@ -115,7 +115,7 @@ function LessonView({ course, at }: { course: Course; at: [number, number] }) {
                 'inline-flex items-center justify-center gap-2 self-start rounded-md px-5 py-3 text-sm font-semibold transition-colors',
                 finished
                   ? 'border border-emerald-400/30 bg-emerald-400/10 text-emerald-300 hover:bg-emerald-400/15'
-                  : 'bg-brand-strong text-white hover:bg-brand',
+                  : 'bg-brand-strong text-on-brand hover:bg-brand',
               )}
             >
               {finished ? <CircleCheck className="size-4" aria-hidden /> : <Check className="size-4" aria-hidden />}

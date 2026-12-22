@@ -21,6 +21,7 @@ export const en = {
     pageTitle: (name: string) => `${name} · self learning`,
     nav: { courses: 'Courses', categories: 'Categories', how: 'How it works' },
     browse: 'Browse courses',
+    theme: { toLight: 'Switch to light theme', toDark: 'Switch to dark theme' },
     hero: {
       eyebrow: 'Free study paths · no account needed',
       headline: ['Learn marketing, AI and the web', 'at your own pace.'],

@@ -76,7 +76,7 @@ function Preview({ course }: { course: Course }) {
     <Link
       to={`/courses/${course.slug}`}
       aria-label={`${L.hero.previewLabel}: ${course.title}`}
-      className="group block rounded-2xl border border-white/10 bg-[#10141c] p-6 shadow-2xl shadow-black/40 transition-colors hover:border-brand/40 sm:p-7"
+      className="group block rounded-2xl border border-white/10 bg-site-card p-6 shadow-2xl shadow-black/40 transition-colors hover:border-brand/40 sm:p-7"
     >
       <div className="flex items-center justify-between gap-4">
         <CategoryTag id={course.category} />
@@ -90,7 +90,7 @@ function Preview({ course }: { course: Course }) {
             <span
               className={
                 i < 2
-                  ? 'flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-strong text-white'
+                  ? 'flex size-6 shrink-0 items-center justify-center rounded-full bg-brand-strong text-on-brand'
                   : 'flex size-6 shrink-0 items-center justify-center rounded-full border border-white/15 font-mono text-[11px] text-slate-400'
               }
             >
@@ -259,7 +259,7 @@ function Paths() {
                         to={`/courses/${c.slug}`}
                         className="group flex items-center gap-3 rounded-md py-1.5 pr-2 text-sm"
                       >
-                        <span className="z-10 flex size-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-[#0b0d12] font-mono text-[11px] text-slate-400 group-hover:border-brand group-hover:text-brand">
+                        <span className="z-10 flex size-6 shrink-0 items-center justify-center rounded-full border border-white/15 bg-site font-mono text-[11px] text-slate-400 group-hover:border-brand group-hover:text-brand">
                           {i + 1}
                         </span>
                         <span className="flex-1 text-slate-200 group-hover:text-white">{c.title}</span>
@@ -304,7 +304,7 @@ function Inside() {
             })}
           </ul>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-[#10141c] p-6 shadow-2xl shadow-black/40 sm:p-7">
+        <div className="rounded-2xl border border-white/10 bg-site-card p-6 shadow-2xl shadow-black/40 sm:p-7">
           <p className="text-xs text-slate-500">
             {sample.label} · <span className="text-slate-400">{sample.course}</span>
           </p>
@@ -312,7 +312,7 @@ function Inside() {
             {L.lesson.position(1, 1)}
           </p>
           <h3 className="mt-1.5 text-xl font-semibold text-white">{sample.lesson}</h3>
-          <pre className="mt-5 overflow-x-auto rounded-lg border border-white/[0.08] bg-[#0b0d12] px-4 py-3 font-mono text-[13px] leading-relaxed">
+          <pre className="mt-5 overflow-x-auto rounded-lg border border-white/[0.08] bg-site px-4 py-3 font-mono text-[13px] leading-relaxed">
             <code>
               <span className="text-slate-500">&lt;</span>
               <span className="text-sky-300">a</span> <span className="text-violet-300">href</span>

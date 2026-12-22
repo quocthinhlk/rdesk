@@ -42,7 +42,7 @@ export function CoursesPage() {
                 className={cn(
                   'rounded-full border px-4 py-1.5 text-sm transition-colors',
                   category === id
-                    ? 'border-brand-strong bg-brand-strong font-semibold text-white'
+                    ? 'border-brand-strong bg-brand-strong font-semibold text-on-brand'
                     : 'border-white/10 text-slate-300 hover:border-white/25 hover:text-white',
                 )}
               >

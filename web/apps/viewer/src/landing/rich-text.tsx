@@ -153,7 +153,7 @@ function CodeBlock({ lang, code, caption }: { lang: string; code: string; captio
     }
   };
   return (
-    <figure className="overflow-hidden rounded-lg border border-white/[0.08] bg-[#0f131b]">
+    <figure className="overflow-hidden rounded-lg border border-white/[0.08] bg-site-code">
       <div className="flex items-center justify-between border-b border-white/[0.06] px-4 py-2">
         <span className="font-mono text-xs text-slate-500">{lang}</span>
         <button

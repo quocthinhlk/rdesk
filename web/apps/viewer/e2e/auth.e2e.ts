@@ -95,6 +95,15 @@ test.describe('auth', () => {
     await expect(page).toHaveTitle('selflearning.tech');
     await expect(page.getByRole('heading', { level: 1 })).toContainText('Learn marketing, AI and the web');
 
+    // The theme switch is remembered.
+    const site = page.locator('.site');
+    const before = await site.getAttribute('data-theme');
+    await page.getByRole('button', { name: /Switch to (light|dark) theme/ }).click();
+    const after = before === 'dark' ? 'light' : 'dark';
+    await expect(site).toHaveAttribute('data-theme', after);
+    await page.reload();
+    await expect(page.locator('.site')).toHaveAttribute('data-theme', after);
+
     // A category opens the course list filtered to it.
     await page
       .locator('#categories')

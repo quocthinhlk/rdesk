@@ -5,3 +5,79 @@
   --color-brand: #6b93ff;
   --color-brand-strong: #4f7cff;
 }
+
+/* The public self learning site (landing/). Its pages are drawn for a dark background; the light
+   theme swaps the palette inside .site instead of restyling every element: the slate scale is
+   reversed, white becomes ink, and the accent hues move to their darker shades. */
+@theme inline {
+  --color-site: var(--site-bg);
+  --color-site-card: var(--site-card);
+  --color-site-code: var(--site-code);
+}
+
+@theme {
+  --color-on-brand: #fff;
+}
+
+.site {
+  --site-bg: #0b0d12;
+  --site-card: #10141c;
+  --site-code: #0f131b;
+  color-scheme: dark;
+}
+
+.site[data-theme="light"] {
+  --site-bg: #f7f8fa;
+  --site-card: #ffffff;
+  --site-code: #f1f3f7;
+  --color-white: #0b0d12;
+  --color-brand: #3a5fe0;
+  --color-brand-strong: #3b63e6;
+  color-scheme: light;
+  --color-slate-50: oklch(12.9% 0.042 264.695);
+  --color-slate-100: oklch(20.8% 0.042 265.755);
+  --color-slate-200: oklch(27.9% 0.041 260.031);
+  --color-slate-300: oklch(37.2% 0.044 257.287);
+  --color-slate-400: oklch(44.6% 0.043 257.281);
+  --color-slate-600: oklch(70.4% 0.04 256.788);
+  --color-slate-700: oklch(86.9% 0.022 252.894);
+  --color-slate-800: oklch(92.9% 0.013 255.508);
+  --color-slate-900: oklch(96.8% 0.007 247.896);
+  --color-slate-950: oklch(98.4% 0.003 247.858);
+  --color-sky-50: oklch(39.1% 0.09 240.876);
+  --color-sky-100: oklch(44.3% 0.11 240.79);
+  --color-sky-200: oklch(44.3% 0.11 240.79);
+  --color-sky-300: oklch(50% 0.134 242.749);
+  --color-sky-400: oklch(58.8% 0.158 241.966);
+  --color-sky-500: oklch(58.8% 0.158 241.966);
+  --color-violet-50: oklch(38% 0.189 293.745);
+  --color-violet-100: oklch(43.2% 0.232 292.759);
+  --color-violet-200: oklch(43.2% 0.232 292.759);
+  --color-violet-300: oklch(49.1% 0.27 292.581);
+  --color-violet-400: oklch(54.1% 0.281 293.009);
+  --color-violet-500: oklch(54.1% 0.281 293.009);
+  --color-emerald-50: oklch(37.8% 0.077 168.94);
+  --color-emerald-100: oklch(43.2% 0.095 166.913);
+  --color-emerald-200: oklch(43.2% 0.095 166.913);
+  --color-emerald-300: oklch(50.8% 0.118 165.612);
+  --color-emerald-400: oklch(59.6% 0.145 163.225);
+  --color-emerald-500: oklch(59.6% 0.145 163.225);
+  --color-rose-50: oklch(41% 0.159 10.272);
+  --color-rose-100: oklch(45.5% 0.188 13.697);
+  --color-rose-200: oklch(45.5% 0.188 13.697);
+  --color-rose-300: oklch(51.4% 0.222 16.935);
+  --color-rose-400: oklch(58.6% 0.253 17.585);
+  --color-rose-500: oklch(58.6% 0.253 17.585);
+  --color-amber-50: oklch(41.4% 0.112 45.904);
+  --color-amber-100: oklch(47.3% 0.137 46.201);
+  --color-amber-200: oklch(47.3% 0.137 46.201);
+  --color-amber-300: oklch(55.5% 0.163 48.998);
+  --color-amber-400: oklch(66.6% 0.179 58.318);
+  --color-amber-500: oklch(66.6% 0.179 58.318);
+  --color-orange-50: oklch(40.8% 0.123 38.172);
+  --color-orange-100: oklch(47% 0.157 37.304);
+  --color-orange-200: oklch(47% 0.157 37.304);
+  --color-orange-300: oklch(55.3% 0.195 38.402);
+  --color-orange-400: oklch(64.6% 0.222 41.116);
+  --color-orange-500: oklch(64.6% 0.222 41.116);
+}

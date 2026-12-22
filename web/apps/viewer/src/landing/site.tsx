@@ -1,6 +1,6 @@
 // Shared pieces of the public self learning site: page frame, header, footer and course cards.
 import { cn } from '@rdesk/ui';
-import { ArrowRight, Clock, Signal } from 'lucide-react';
+import { ArrowRight, Clock, Moon, Signal, Sun } from 'lucide-react';
 import { type ReactNode, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useDocumentTitle } from '../lib/use-title.ts';
@@ -9,6 +9,7 @@ import { type Course, categories, lessonCount } from './catalog.ts';
 import { CategoryTag } from './category.tsx';
 import { CourseCover } from './cover.tsx';
 import { Logo } from './logo.tsx';
+import { useSiteTheme } from './theme.ts';
 
 export { CategoryIcon, CategoryTag } from './category.tsx';
 
@@ -32,10 +33,11 @@ function useScrollOnNavigate() {
 }
 
 export function SitePage({ title, children }: { title: string; children: ReactNode }) {
+  const { theme } = useSiteTheme();
   useDocumentTitle(title);
   useScrollOnNavigate();
   return (
-    <div className="flex min-h-dvh flex-col bg-[#0b0d12] text-slate-100 antialiased">
+    <div className="site flex min-h-dvh flex-col bg-site text-slate-100 antialiased" data-theme={theme}>
       <Header />
       <main className="flex-1">{children}</main>
       <Footer />
@@ -47,7 +49,7 @@ const navLink = 'text-sm text-slate-400 transition-colors hover:text-white';
 
 function Header() {
   return (
-    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-[#0b0d12]/85 backdrop-blur">
+    <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-site/85 backdrop-blur">
       <Shell className="flex h-16 items-center justify-between gap-6">
         <Link to="/" aria-label={L.brand}>
           <Logo />
@@ -63,11 +65,30 @@ function Header() {
             {L.nav.how}
           </Link>
         </nav>
-        <PrimaryLink to="/courses" small>
-          {L.browse}
-        </PrimaryLink>
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <PrimaryLink to="/courses" small>
+            {L.browse}
+          </PrimaryLink>
+        </div>
       </Shell>
     </header>
+  );
+}
+
+function ThemeToggle() {
+  const { theme, toggle } = useSiteTheme();
+  const label = theme === 'dark' ? L.theme.toLight : L.theme.toDark;
+  return (
+    <button
+      type="button"
+      onClick={toggle}
+      aria-label={label}
+      title={label}
+      className="flex size-9 items-center justify-center rounded-md border border-white/10 text-slate-300 transition-colors hover:border-white/25 hover:text-white"
+    >
+      {theme === 'dark' ? <Sun className="size-4" aria-hidden /> : <Moon className="size-4" aria-hidden />}
+    </button>
   );
 }
 
@@ -119,7 +140,7 @@ export function PrimaryLink({ to, children, small }: { to: string; children: Rea
     <Link
       to={to}
       className={cn(
-        'inline-flex items-center gap-2 rounded-md bg-brand-strong font-semibold text-white transition-colors hover:bg-brand',
+        'inline-flex items-center gap-2 rounded-md bg-brand-strong font-semibold text-on-brand transition-colors hover:bg-brand',
         small ? 'px-3.5 py-2 text-sm' : 'px-5 py-3 text-sm',
       )}
     >
