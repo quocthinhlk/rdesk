@@ -82,8 +82,9 @@ Trong một phiên (Đợt 3):
 
 ### Web client
 
-`apps/viewer` là ứng dụng React. Trang `/` là trang tin công khai "selflearning.tech" (danh sách tiêu đề công nghệ,
-link về bài gốc). Trang này không có link nào vào app; muốn đăng nhập thì gõ `/login`. Người đã đăng nhập vào `/` được
+`apps/viewer` là ứng dụng React. Trang `/` là trang công khai "selflearning.tech": 4 lộ trình tự học (link tới tài liệu miễn phí
+của chính nhà phát hành), tin công nghệ trong ngày (link về bài gốc, hiện 10 bài mỗi lần) và checklist tự học lưu trong
+`localStorage` của trình duyệt. Trang này không có link nào vào app; muốn đăng nhập thì gõ `/login`. Người đã đăng nhập vào `/` được
 chuyển sang `/devices`. Tiêu đề tab là "selflearning.tech" ở trang công khai và "RDesk" sau khi đăng nhập. Logic phiên nằm trong `packages/session-core`, không phụ thuộc React ([ADR-0008](adr/0008-framework-free-session-core.md)). `packages/api-client` và `packages/proto` chứa code sinh từ contract.
 
 ## 4. Luồng chính

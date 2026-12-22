@@ -132,9 +132,15 @@ test.describe('auth', () => {
       'https://example.com/compiler',
     );
     await expect(list.getByText('120 points')).toBeVisible();
-    await page.getByRole('button', { name: 'DEV' }).click();
+    await page.getByRole('button', { name: 'DEV', exact: true }).click();
     await expect(list.getByRole('listitem')).toHaveCount(1);
     await expect(list.getByRole('link', { name: /Rust ownership/ })).toBeVisible();
+    // The checklist is kept in this browser.
+    const git = page.getByRole('checkbox', { name: 'Make a Git repository and push it' });
+    await git.check({ force: true });
+    await expect(page.getByText('1 of 6 done')).toBeVisible();
+    await page.reload();
+    await expect(git).toBeChecked();
     // Nothing on the page leads to the app.
     await expect(page.locator('a[href^="/"]')).toHaveCount(0);
     await expect(page.getByText(/sign in|RDesk|remote/i)).toHaveCount(0);

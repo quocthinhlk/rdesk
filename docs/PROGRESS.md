@@ -20,7 +20,7 @@ Tên của các prompt chưa nhận để trống, sẽ điền khi có.
 | A1 | Đợt 1: tài khoản theo username, `/admin`, cài TOTP lần đầu, quên mật khẩu, token trên web có thời hạn (ADR-0015, ADR-0016) | Chờ CI (đã pass `task check` và 15/15 Playwright trên máy dev) | 2026-12-21 | |
 | A2 | Đợt 2: app Mac nhập token, kết nối WSS, cài đặt (tự khởi động, mở cửa sổ, giữ Mac thức, thông báo phiên) (ADR-0017) | Chờ CI (đã pass `task mac:*`, test thật với server e2e; giao diện cần kiểm trên máy thật) | 2026-12-22 | |
 | A3 | Đợt 3: chữ hiển thị tiếng Anh; web điều khiển phiên (video, chuột, phím, Ctrl → Cmd, chất lượng); Mac capture màn hình chính, WebRTC H.264, input CGEvent, chỉ báo đỏ + Disconnect | Chờ đo (đã pass `task mac:*`, Vitest, Playwright với fakeagent, loopback WebRTC; phiên thật cần kiểm trên máy thật) | 2026-12-22 | |
-| A4 | Trang chủ công khai selflearning.tech: tin Hacker News và DEV qua `GET /v1/news`, không có link vào app; favicon chip, trang đăng nhập gọn | Chờ CI (đã pass `task check`, Vitest 70/70, Playwright 17/17 trên máy dev) | 2026-12-22 | |
+| A4 | Trang chủ công khai selflearning.tech: lộ trình tự học, tin Hacker News và DEV qua `GET /v1/news`, checklist, không có link vào app; favicon chip, trang đăng nhập gọn | Chờ CI (đã pass `task check`, Vitest 70/70, Playwright 17/17 trên máy dev) | 2026-12-22 | |
 | P12 | | Chưa làm | | |
 | P13 | | Chưa làm | | |
 | P14 | | Chưa làm | | |
