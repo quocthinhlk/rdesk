@@ -31,7 +31,7 @@ flowchart TB
 
 | Thành phần | Thư mục | Vai trò |
 |---|---|---|
-| Server | [server/](../server/) | Xác thực, thiết bị, presence, khóa phiên, signaling, cấp credential TURN, audit |
+| Server | [server/](../server/) | Xác thực, thiết bị, presence, khóa phiên, signaling, cấp credential TURN, audit, tin công nghệ cho trang chủ |
 | Web client | [web/](../web/) | Đăng nhập, danh sách thiết bị, hiển thị video, gửi input |
 | Agent macOS | [macos/](../macos/) | Capture, encode, nhận input, clipboard, file |
 | Hạ tầng | [deploy/](../deploy/) | Compose, Caddy, coturn |
@@ -59,6 +59,10 @@ flowchart LR
   Store --> PG[("PostgreSQL")]
 ```
 
+Module `news` không có store: nó lấy tiêu đề từ Hacker News (Algolia API) và DEV mỗi 15 phút, giữ trong bộ nhớ và phục
+vụ công khai ở `GET /v1/news` cho trang chủ. Đây là kết nối ra ngoài duy nhất của server ngoài TURN. Một nguồn lỗi thì
+giữ danh sách cũ của nguồn đó. Server chỉ lưu tiêu đề, link gốc và số điểm, không lưu nội dung bài.
+
 ### Agent macOS
 
 `RDesk.app` chỉ là giao diện. Mọi việc nặng chạy trong `RDeskSessionHelper`. `AgentCore` chứa logic và chỉ phụ thuộc vào protocol; các package `Capture`, `Media`, `Input`... hiện thực các protocol đó bằng API của hệ thống ([ADR-0003](adr/0003-native-swift-agent.md)).
@@ -78,7 +82,9 @@ Trong một phiên (Đợt 3):
 
 ### Web client
 
-`apps/viewer` là ứng dụng React. Logic phiên nằm trong `packages/session-core`, không phụ thuộc React ([ADR-0008](adr/0008-framework-free-session-core.md)). `packages/api-client` và `packages/proto` chứa code sinh từ contract.
+`apps/viewer` là ứng dụng React. Trang `/` là trang tin công khai "selflearning.tech" (danh sách tiêu đề công nghệ,
+link về bài gốc). Trang này không có link nào vào app; muốn đăng nhập thì gõ `/login`. Người đã đăng nhập vào `/` được
+chuyển sang `/devices`. Tiêu đề tab là "selflearning.tech" ở trang công khai và "RDesk" sau khi đăng nhập. Logic phiên nằm trong `packages/session-core`, không phụ thuộc React ([ADR-0008](adr/0008-framework-free-session-core.md)). `packages/api-client` và `packages/proto` chứa code sinh từ contract.
 
 ## 4. Luồng chính
 

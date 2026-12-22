@@ -22,4 +22,5 @@ export const queryKeys = {
   session: (id: string) => ['sessions', id] as const,
   tokens: ['tokens'] as const,
   adminUsers: ['admin', 'users'] as const,
+  news: ['news'] as const,
 };

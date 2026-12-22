@@ -38,6 +38,16 @@ cấu hình với các secret đã che (`[REDACTED]`).
 | `RDESK_STUN_URLS` | | | Danh sách URL `stun:`/`stuns:` cách nhau bằng dấu phẩy. |
 | `RDESK_TURN_TTL` | | `10m` | Hạn của credential TURN (`<hết hạn>:<session_id>`, HMAC-SHA1). |
 
+### Tin công nghệ ở trang chủ
+
+| Biến | Bắt buộc | Mặc định | Ý nghĩa |
+|---|---|---|---|
+| `RDESK_NEWS_HACKERNEWS_URL` | | `https://hn.algolia.com/api/v1/search?tags=front_page&hitsPerPage=40` | Nguồn Hacker News (Algolia). Đặt `off` để tắt (để rỗng thì vẫn dùng mặc định). |
+| `RDESK_NEWS_DEVTO_URL` | | `https://dev.to/api/articles?top=1&per_page=40` | Nguồn DEV. Đặt `off` để tắt (để rỗng thì vẫn dùng mặc định). |
+| `RDESK_NEWS_REFRESH` | | `15m` | Chu kỳ lấy lại tin. |
+
+Server cần ra được Internet qua HTTPS để lấy tin; nếu không, trang chủ hiện "Couldn't load headlines".
+
 Các hạn cố định trong code: agent phải xong `Hello` và `AuthResponse` trong 10 giây; agent phải `SessionAccept` trong
 15 giây kể từ lúc tạo phiên, và phiên phải `active` trong 30 giây kể từ lúc đó (`ICE_FAILED`); viewer phải `SessionJoin`
 trong 30 giây (hạn của grant).

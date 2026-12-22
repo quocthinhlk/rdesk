@@ -90,14 +90,54 @@ test.describe('auth', () => {
     await expect(page).toHaveURL(/\/login$/);
   });
 
-  test('home page welcomes visitors with login and forgot password', async ({ page }) => {
+  test('visitors see a reading list, with no way into the app', async ({ page }) => {
+    // The server's headlines come from the internet; the test serves its own.
+    await page.route('**/v1/news', (route) =>
+      route.fulfill({
+        json: {
+          updatedAt: '2026-12-22T10:00:00Z',
+          items: [
+            {
+              title: 'A tiny compiler, explained',
+              url: 'https://example.com/compiler',
+              source: 'hackernews',
+              site: 'example.com',
+              publishedAt: '2026-12-22T08:00:00Z',
+              score: 120,
+              comments: 40,
+              discussionUrl: 'https://news.ycombinator.com/item?id=1',
+              author: 'ada',
+            },
+            {
+              title: 'Rust ownership in ten minutes',
+              url: 'https://dev.to/carol/rust',
+              source: 'devto',
+              site: 'dev.to',
+              publishedAt: '2026-12-22T09:00:00Z',
+              score: 30,
+              comments: 2,
+              discussionUrl: 'https://dev.to/carol/rust',
+              author: 'Carol',
+            },
+          ],
+        },
+      }),
+    );
     await page.goto('/');
-    await expect(page.getByRole('heading', { name: 'Welcome to RDesk' })).toBeVisible();
-    await page.getByRole('link', { name: 'Forgot password?' }).click();
-    await expect(page).toHaveURL(/\/forgot-password$/);
-    await page.goto('/');
-    await page.getByRole('link', { name: 'Sign in' }).click();
-    await expect(page).toHaveURL(/\/login$/);
+    await expect(page).toHaveTitle('selflearning.tech');
+    const list = page.getByTestId('news-list');
+    await expect(list.getByRole('listitem')).toHaveCount(2);
+    await expect(list.getByRole('link', { name: /A tiny compiler, explained/ })).toHaveAttribute(
+      'href',
+      'https://example.com/compiler',
+    );
+    await expect(list.getByText('120 points')).toBeVisible();
+    await page.getByRole('button', { name: 'DEV' }).click();
+    await expect(list.getByRole('listitem')).toHaveCount(1);
+    await expect(list.getByRole('link', { name: /Rust ownership/ })).toBeVisible();
+    // Nothing on the page leads to the app.
+    await expect(page.locator('a[href^="/"]')).toHaveCount(0);
+    await expect(page.getByText(/sign in|RDesk|remote/i)).toHaveCount(0);
   });
 
   test('a signed-in user opening / goes to the devices', async ({ page }) => {

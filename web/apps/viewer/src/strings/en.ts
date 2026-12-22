@@ -14,11 +14,24 @@ export const en = {
         ? `Too many attempts. Please try again in ${seconds} seconds.`
         : 'Too many attempts. Please try again later.',
   },
-  home: {
-    welcome: 'Welcome to RDesk',
-    intro: 'Control your Mac at home right from the browser, without installing anything on this computer.',
-    login: 'Sign in',
-    forgot: 'Forgot password?',
+  // The public landing page (selflearning.tech). It never mentions remote control.
+  landing: {
+    site: 'selflearning',
+    tld: '.tech',
+    title: 'selflearning.tech',
+    intro:
+      'A reading list for people who teach themselves. What the Hacker News and DEV communities are reading today.',
+    tabs: { all: 'All', hackernews: 'Hacker News', devto: 'DEV' },
+    sourceName: { hackernews: 'Hacker News', devto: 'DEV' },
+    points: (n: number) => `${n} ${n === 1 ? 'point' : 'points'}`,
+    reactions: (n: number) => `${n} ${n === 1 ? 'reaction' : 'reactions'}`,
+    comments: (n: number) => (n === 0 ? 'discuss' : `${n} ${n === 1 ? 'comment' : 'comments'}`),
+    by: (author: string) => `by ${author}`,
+    empty: 'The reading list is being put together. Check back in a minute.',
+    failed: 'The reading list could not be loaded right now.',
+    retry: 'Try again',
+    updated: (time: string) => `Updated ${time}`,
+    footer: 'Every headline links to its original author. Nothing here is written by us.',
   },
   login: {
     title: 'Sign in',
