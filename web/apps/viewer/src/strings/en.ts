@@ -22,7 +22,6 @@ export const en = {
   },
   login: {
     title: 'Sign in',
-    subtitle: 'Control your Mac from the browser.',
     username: 'Username',
     password: 'Password',
     submit: 'Continue',

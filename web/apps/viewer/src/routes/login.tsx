@@ -66,7 +66,7 @@ export function LoginPage() {
           : null;
 
   return (
-    <AuthLayout title={t.login.title} subtitle={t.login.subtitle}>
+    <AuthLayout title={t.login.title} brand={false}>
       <form className="flex flex-col gap-4" onSubmit={onSubmit} noValidate>
         {state.notice === 'expired' && !failure && <FormAlert tone="info">{t.login.sessionExpired}</FormAlert>}
         {state.notice === 'signedOut' && !failure && <FormAlert tone="info">{t.login.signedOut}</FormAlert>}

@@ -1,6 +1,5 @@
-// Draws the RDesk icon: a white screen on blue, plus a pointer. One drawing, two outputs:
-//   macos/Apps/RDesk/Assets.xcassets/AppIcon.appiconset   the Mac app icon (PNG)
-//   web/apps/viewer/public/favicon.svg                     the web favicon
+// Draws the RDesk Mac app icon (a white screen on blue, plus a pointer) into
+// macos/Apps/RDesk/Assets.xcassets/AppIcon.appiconset. The web favicon is a separate drawing.
 // Run from the repo root: swift macos/Tools/make-app-icon.swift
 import AppKit
 import CoreGraphics
@@ -94,31 +93,6 @@ func drawIcon(in ctx: CGContext) {
 
 func hex(_ text: String) -> UInt32 { UInt32(text, radix: 16) ?? 0 }
 
-func n(_ value: CGFloat) -> String { String(Int(value.rounded())) }
-
-/// The favicon: the same drawing cropped to the rounded square, so that it fills the browser tab.
-/// No shadows: they only blur at 16 px.
-func faviconSVG() -> String {
-  let points = pointerPoints.map { "\(n($0.x)) \(n($0.y))" }.joined(separator: " L")
-  return """
-    <svg xmlns="http://www.w3.org/2000/svg" viewBox="\(n(body.minX)) \(n(body.minY)) \(n(body.width)) \(n(body.height))">\
-    <title>RDesk</title>\
-    <defs><linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">\
-    <stop offset="0" stop-color="#\(colors.top)"/><stop offset="1" stop-color="#\(colors.bottom)"/>\
-    </linearGradient></defs>\
-    <rect x="\(n(body.minX))" y="\(n(body.minY))" width="\(n(body.width))" height="\(n(body.height))" \
-    rx="\(n(bodyRadius))" fill="url(#bg)"/>\
-    <rect x="\(n(screen.minX))" y="\(n(screen.minY))" width="\(n(screen.width))" height="\(n(screen.height))" \
-    rx="\(n(screenRadius))" fill="#fff" fill-opacity=".14" stroke="#fff" stroke-width="\(n(lineWidth))"/>\
-    <path d="M\(n(stand.top.x)) \(n(stand.top.y))V\(n(stand.bottom.y))M\(n(base.left.x)) \(n(base.left.y))\
-    H\(n(base.right.x))" stroke="#fff" stroke-width="\(n(lineWidth))" stroke-linecap="round"/>\
-    <path d="M\(points)Z" fill="#fff" stroke="#\(colors.pointerEdge)" stroke-width="\(n(pointerStroke))" \
-    stroke-linejoin="round"/>\
-    </svg>
-
-    """
-}
-
 struct IconError: Error {}
 
 func png(size: Int) throws -> Data {
@@ -155,7 +129,3 @@ try JSONSerialization.data(withJSONObject: contents, options: [.prettyPrinted, .
 try JSONSerialization.data(withJSONObject: ["info": info], options: [.prettyPrinted, .sortedKeys])
   .write(to: catalog.appendingPathComponent("Contents.json"))
 print("wrote \(set.path)")
-
-let favicon = URL(fileURLWithPath: "web/apps/viewer/public/favicon.svg")
-try Data(faviconSVG().utf8).write(to: favicon)
-print("wrote \(favicon.path)")
