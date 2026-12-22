@@ -138,7 +138,7 @@ test.describe('devices', () => {
         expect.objectContaining({ code: 'MetaLeft' }),
       ]);
     const received = (await agentEvents('clipboard', since)).find((e) => e.name === 'received');
-    const vDown = (await keys()).find((e) => (e.data?.key as { code?: string }).code === 'KeyV');
+    const vDown = (await keys()).find((e) => (e.data?.key as { code?: string } | undefined)?.code === 'KeyV');
     expect(received && vDown && received.seq < vDown.seq).toBe(true);
 
     // Mac → this computer: what is copied on the Mac lands in this browser's clipboard.
