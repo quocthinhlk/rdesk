@@ -8,7 +8,7 @@ public enum CaptureError: Error, Equatable {
   case displayNotFound
 }
 
-/// Captures the main display with ScreenCaptureKit, cursor included, and hands each frame to
+/// Captures the main display with ScreenCaptureKit, without the pointer, and hands each frame to
 /// `onFrame` without copying pixels.
 ///
 /// ScreenCaptureKit sends nothing while the screen is still. The last frame is repeated every half
@@ -107,7 +107,8 @@ public final class ScreenCapturer: NSObject, SCStreamOutput, SCStreamDelegate, @
     config.colorMatrix = CGDisplayStream.yCbCrMatrix_ITU_R_709_2
     config.colorSpaceName = CGColorSpace.sRGB
     config.queueDepth = 5
-    config.showsCursor = true
+    // The viewer draws the pointer from CursorSnapshot (cursor channel), without network delay.
+    config.showsCursor = false
     return (config, size)
   }
 

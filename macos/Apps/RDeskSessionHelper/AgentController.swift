@@ -1,4 +1,5 @@
 import AgentCore
+import Clipboard
 import DeviceIdentity
 import Foundation
 import Input
@@ -335,6 +336,7 @@ actor AgentController {
     sessions = SessionCoordinator(
       factory: ScreenSessionMediaFactory(log: { message in log.info("\(message, privacy: .public)") }),
       input: MacInputInjector(),
+      clipboard: MacClipboard(),
       permissionsMissing: { checker.missing().map(\.wire) },
       agentStatus: { MacStatus.current(permissionsMissing: checker.missing().map(\.wire)) },
       onEvent: { continuation.yield($0) },

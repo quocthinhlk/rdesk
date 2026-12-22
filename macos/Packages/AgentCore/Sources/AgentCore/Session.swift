@@ -153,6 +153,21 @@ public protocol InputInjector: Sendable {
   func releaseAll() async
 }
 
+/// The Mac's clipboard, plain text only (docs/PROTOCOL.md §2.8). Its content is never logged.
+public protocol ClipboardAccess: Sendable {
+  /// Changes whenever anything is copied on the Mac.
+  func changeCount() async -> Int
+  /// The plain text on the clipboard; nil when there is none, or when a password manager marked it
+  /// concealed or transient.
+  func readText() async -> String?
+  func writeText(_ text: String) async
+}
+
+public enum ClipboardLimits {
+  /// Largest clipboard text either side sends, in UTF-8 bytes (docs/PROTOCOL.md §2.8).
+  public static let maxBytes = 60 * 1024
+}
+
 /// What the Mac's UI shows about sessions.
 public enum SessionEvent: Sendable, Equatable {
   case started(sessionID: String, viewer: String)

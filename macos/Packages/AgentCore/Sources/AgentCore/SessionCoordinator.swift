@@ -9,11 +9,14 @@ public actor SessionCoordinator {
   /// How long a broken peer connection may take to come back (ICE restart) before the session ends.
   public static let reconnectGrace: Double = 20
   public static let statsInterval: Double = 1
+  /// How often the Mac's clipboard is checked for something new to send.
+  public static let clipboardInterval: Double = 0.25
 
   public typealias Send = @Sendable (Rdesk_V1_AgentFrame.OneOf_Payload) async -> Bool
 
   private let factory: any SessionMediaFactory
   private let input: any InputInjector
+  private let clipboard: (any ClipboardAccess)?
   private let permissionsMissing: @Sendable () -> [Rdesk_V1_Permission]
   private let agentStatus: @Sendable () -> Rdesk_V1_AgentStatus
   private let onEvent: @Sendable (SessionEvent) -> Void
@@ -33,6 +36,11 @@ public actor SessionCoordinator {
     var pendingCandidates: [IceCandidateInfo] = []
     var lastMotionSeq: UInt64 = 0
     var lastStatus: Rdesk_V1_AgentStatus?
+    /// The clipboard's change count when last looked at; nil until the clipboard channel opened.
+    var clipboardCount: Int?
+    /// The text both sides have now, so that it is not sent back where it came from.
+    var clipboardSynced: String?
+    var clipboardSeq: UInt64 = 0
 
     init(id: String) { self.id = id }
   }
@@ -40,7 +48,7 @@ public actor SessionCoordinator {
   private var active: Active?
 
   public init(
-    factory: any SessionMediaFactory, input: any InputInjector,
+    factory: any SessionMediaFactory, input: any InputInjector, clipboard: (any ClipboardAccess)? = nil,
     permissionsMissing: @escaping @Sendable () -> [Rdesk_V1_Permission],
     agentStatus: @escaping @Sendable () -> Rdesk_V1_AgentStatus = { Rdesk_V1_AgentStatus() },
     onEvent: @escaping @Sendable (SessionEvent) -> Void, sleeper: any Sleeper = TaskSleeper(),
@@ -48,6 +56,7 @@ public actor SessionCoordinator {
   ) {
     self.factory = factory
     self.input = input
+    self.clipboard = clipboard
     self.permissionsMissing = permissionsMissing
     self.agentStatus = agentStatus
     self.onEvent = onEvent
@@ -183,6 +192,8 @@ public actor SessionCoordinator {
       await peerState(state, for: session, media: media)
     case .channelOpen(.control):
       await sendStatus(for: session, media: media, force: true)
+    case .channelOpen(.clipboard):
+      await startClipboard(for: session)
     case .channelOpen:
       break
     case .channelMessage(let label, let data):
@@ -257,9 +268,67 @@ public actor SessionCoordinator {
       default:
         break
       }
-    case .cursor, .clipboard, .file:
-      break  // clipboard and files come with stage 4; the cursor is drawn in the video
+    case .clipboard:
+      await clipboardMessage(data, for: session, media: media)
+    case .cursor, .file:
+      break  // the cursor only goes out; files come with stage 4
     }
+  }
+
+  // MARK: - Clipboard (docs/PROTOCOL.md §2.8)
+
+  /// Only what is copied during the session goes to the viewer, not what was there before.
+  private func startClipboard(for session: Active) async {
+    guard let clipboard, session.clipboardCount == nil else { return }
+    session.clipboardCount = await clipboard.changeCount()
+    let generation = session.generation
+    session.tasks.append(Task { [weak self] in await self?.clipboardLoop(generation: generation) })
+  }
+
+  private func clipboardLoop(generation: UUID) async {
+    while !Task.isCancelled {
+      guard (try? await sleeper.sleep(seconds: Self.clipboardInterval)) != nil else { return }
+      guard let clipboard, let session = current(generation), let media = session.media else { return }
+      let count = await clipboard.changeCount()
+      guard count != session.clipboardCount else { continue }
+      session.clipboardCount = count
+      guard let text = await clipboard.readText(), !text.isEmpty, text != session.clipboardSynced,
+        text.utf8.count <= ClipboardLimits.maxBytes
+      else { continue }
+      session.clipboardSynced = text
+      session.clipboardSeq += 1
+      let seq = session.clipboardSeq
+      let update = Rdesk_V1_ClipboardMessage.with {
+        $0.update = .with {
+          $0.seq = seq
+          $0.origin = .agent
+          $0.items = [
+            .with { item in
+              item.mime = "text/plain"; item.data = Data(text.utf8)
+            }
+          ]
+        }
+      }
+      if let bytes: Data = try? update.serializedBytes() { _ = await media.send(bytes, on: .clipboard) }
+    }
+  }
+
+  /// Writes the viewer's text before acknowledging it: the viewer holds back the paste key until the ack.
+  private func clipboardMessage(_ data: Data, for session: Active, media: any SessionMedia) async {
+    guard let message = try? Rdesk_V1_ClipboardMessage(serializedBytes: data),
+      case .update(let update)? = message.payload
+    else { return }
+    let item = update.items.first { $0.mime.hasPrefix("text/plain") }
+    if let clipboard, let item, item.data.count <= ClipboardLimits.maxBytes,
+      let text = String(data: item.data, encoding: .utf8), text != session.clipboardSynced
+    {
+      session.clipboardSynced = text
+      await clipboard.writeText(text)
+      // The write bumps the change count; it must not be taken for a copy on the Mac.
+      if session.clipboardCount != nil { session.clipboardCount = await clipboard.changeCount() }
+    }
+    let ack = Rdesk_V1_ClipboardMessage.with { $0.ack = .with { $0.seq = update.seq } }
+    if let bytes: Data = try? ack.serializedBytes() { _ = await media.send(bytes, on: .clipboard) }
   }
 
   private func statsLoop(generation: UUID) async {

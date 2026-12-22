@@ -236,6 +236,7 @@ tasks:
       - swift test --package-path macos/Packages/Power
       - swift test --package-path macos/Packages/Input
       - swift test --package-path macos/Packages/Capture
+      - swift test --package-path macos/Packages/Clipboard
       # WebRTC loopback inside one process: no Screen Recording needed.
       - swift test --package-path macos/Packages/Media
 

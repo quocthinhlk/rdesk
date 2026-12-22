@@ -24,6 +24,8 @@ packages:
     path: Packages/Media
   Input:
     path: Packages/Input
+  Clipboard:
+    path: Packages/Clipboard
 targets:
   RDesk:
     type: application
@@ -77,6 +79,7 @@ targets:
       - package: Power
       - package: Media
       - package: Input
+      - package: Clipboard
     info:
       path: Apps/RDeskSessionHelper/Info.plist
       properties:

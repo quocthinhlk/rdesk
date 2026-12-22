@@ -5,12 +5,53 @@ import RDProto
 
 /// A session's media on a real Mac: the main display captured into a WebRTC peer connection.
 final class ScreenSessionMedia: SessionMedia, @unchecked Sendable {
+  /// How often the pointer's look is checked, and how often the current one is sent again: the
+  /// cursor channel drops lost messages (docs/PROTOCOL.md §2.5).
+  static let cursorPoll: Duration = .milliseconds(50)
+  static let cursorRepeat: Duration = .seconds(1)
+
   private let peer: WebRTCPeer
   private let capturer: ScreenCapturer
+  private let cursorTask: Task<Void, Never>
 
   init(peer: WebRTCPeer, capturer: ScreenCapturer) {
     self.peer = peer
     self.capturer = capturer
+    cursorTask = Task { [peer] in await Self.sendCursor(to: peer) }
+  }
+
+  /// Sends the pointer's look when it changes, and again every second.
+  static func sendCursor(to peer: WebRTCPeer) async {
+    var shapes: [Data: UInt32] = [:]
+    var last: CursorSnapshot?
+    var lastSent = ContinuousClock.now
+    while !Task.isCancelled {
+      try? await Task.sleep(for: cursorPoll)
+      guard let snapshot = CursorSnapshot.current() else { continue }
+      let changed = snapshot.png != last?.png
+      guard changed || ContinuousClock.now - lastSent >= cursorRepeat else { continue }
+      let id: UInt32
+      if let known = shapes[snapshot.png] {
+        id = known
+      } else {
+        id = UInt32(shapes.count + 1)
+        shapes[snapshot.png] = id
+      }
+      let state = Rdesk_V1_CursorState.with {
+        $0.x = snapshot.x
+        $0.y = snapshot.y
+        $0.visible = true
+        $0.shapeID = id
+        $0.imagePng = snapshot.png
+        $0.hotspotX = UInt32(snapshot.hotspotX)
+        $0.hotspotY = UInt32(snapshot.hotspotY)
+        $0.width = UInt32(snapshot.width)
+        $0.height = UInt32(snapshot.height)
+      }
+      guard let bytes: Data = try? state.serializedBytes(), peer.send(bytes, on: .cursor) else { continue }
+      last = snapshot
+      lastSent = .now
+    }
   }
 
   var events: AsyncStream<PeerEvent> { peer.events }
@@ -33,6 +74,7 @@ final class ScreenSessionMedia: SessionMedia, @unchecked Sendable {
   }
 
   func close() async {
+    cursorTask.cancel()
     await capturer.stop()
     peer.close()
   }

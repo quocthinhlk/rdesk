@@ -104,13 +104,23 @@ final class TestSleeper: Sleeper, @unchecked Sendable {
   private let lock = NSLock()
   private var requests: [Double] = []
   private var blocking: [Double: Int]
+  private let ticking: Set<Double>
 
-  /// - Parameter blocking: duration → how many requests of it return at once before the rest block.
-  init(blocking: [Double: Int] = [:]) { self.blocking = blocking }
+  /// - Parameters:
+  ///   - blocking: duration → how many requests of it return at once before the rest block.
+  ///   - ticking: durations that pass after 5 ms, for polling loops.
+  init(blocking: [Double: Int] = [:], ticking: Set<Double> = []) {
+    self.blocking = blocking
+    self.ticking = ticking
+  }
 
   var recorded: [Double] { lock.withLock { requests } }
 
   func sleep(seconds: Double) async throws {
+    if ticking.contains(seconds) {
+      try await Task.sleep(for: .milliseconds(5))
+      return
+    }
     let block: Bool = lock.withLock {
       requests.append(seconds)
       guard let free = blocking[seconds] else { return false }

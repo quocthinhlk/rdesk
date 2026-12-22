@@ -71,6 +71,24 @@ final class FakeInput: InputInjector, @unchecked Sendable {
   func releaseAll() async { releases.update { $0 += 1 } }
 }
 
+/// A pasteboard in memory; `copy` stands for someone copying on the Mac.
+final class FakeClipboard: ClipboardAccess, @unchecked Sendable {
+  let text = Locked<String?>(nil)
+  let count = Locked(0)
+  let writes = Locked<[String]>([])
+
+  func copy(_ value: String?) {
+    text.update { $0 = value }
+    count.update { $0 += 1 }
+  }
+  func changeCount() async -> Int { count.get() }
+  func readText() async -> String? { text.get() }
+  func writeText(_ value: String) async {
+    writes.update { $0.append(value) }
+    copy(value)
+  }
+}
+
 final class SessionHarness: Sendable {
   let factory = FakeFactory()
   let input = FakeInput()
@@ -82,11 +100,15 @@ final class SessionHarness: Sendable {
   let coordinator: SessionCoordinator
 
   /// By default one stats report goes out, then the loop waits; the reconnect grace passes at once.
-  init(sleeper: TestSleeper = TestSleeper(blocking: [SessionCoordinator.statsInterval: 1])) async {
+  init(
+    sleeper: TestSleeper = TestSleeper(blocking: [SessionCoordinator.statsInterval: 1]),
+    clipboard: FakeClipboard? = nil
+  ) async {
     self.sleeper = sleeper
     let (missing, status, events) = (self.missing, self.status, self.events)
     coordinator = SessionCoordinator(
-      factory: factory, input: input, permissionsMissing: { missing.get() }, agentStatus: { status.get() },
+      factory: factory, input: input, clipboard: clipboard, permissionsMissing: { missing.get() },
+      agentStatus: { status.get() },
       onEvent: { e in events.update { $0.append(e) } }, sleeper: sleeper)
     let frames = self.frames
     await coordinator.bind { payload in
@@ -294,5 +316,71 @@ func inputEvent(seq: UInt64, _ payload: Rdesk_V1_InputEvent.OneOf_Event) -> Data
     // The same id again does nothing.
     await h.coordinator.start(SessionRequestInfo(sessionID: "s-2", viewerUserAgent: "Chrome"))
     #expect(h.factory.made.get().count == 2)
+  }
+
+  // MARK: - Clipboard
+
+  private func clipboardHarness() async -> (SessionHarness, FakeClipboard) {
+    let clipboard = FakeClipboard()
+    let sleeper = TestSleeper(
+      blocking: [SessionCoordinator.statsInterval: 0], ticking: [SessionCoordinator.clipboardInterval])
+    return (await SessionHarness(sleeper: sleeper, clipboard: clipboard), clipboard)
+  }
+
+  private func clipboardMessages(_ media: FakeMedia) -> [Rdesk_V1_ClipboardMessage] {
+    media.sent.get().filter { $0.0 == .clipboard }.compactMap {
+      try? Rdesk_V1_ClipboardMessage(serializedBytes: $0.1)
+    }
+  }
+
+  @Test func sendsWhatIsCopiedOnTheMacDuringTheSession() async throws {
+    let (h, clipboard) = await clipboardHarness()
+    clipboard.copy("copied before")
+    let media = try await h.startSession()
+    media.emit(.state(.connected))
+    media.emit(.channelOpen(.clipboard))
+    try await Task.sleep(for: .milliseconds(60))
+    #expect(clipboardMessages(media).isEmpty)
+
+    clipboard.copy("héllo from the Mac")
+    #expect(await eventually { self.clipboardMessages(media).count == 1 })
+    let update = try #require(clipboardMessages(media).first?.update)
+    #expect(update.seq == 1)
+    #expect(update.origin == .agent)
+    #expect(update.items.map(\.mime) == ["text/plain"])
+    #expect(String(data: try #require(update.items.first?.data), encoding: .utf8) == "héllo from the Mac")
+
+    // Copying the same text again, an image (no text) or something too large sends nothing.
+    clipboard.copy("héllo from the Mac")
+    clipboard.copy(nil)
+    clipboard.copy(String(repeating: "x", count: ClipboardLimits.maxBytes + 1))
+    try await Task.sleep(for: .milliseconds(60))
+    #expect(clipboardMessages(media).count == 1)
+    clipboard.copy("second")
+    #expect(await eventually { self.clipboardMessages(media).last?.update.seq == 2 })
+  }
+
+  @Test func writesTheViewersTextThenAcknowledgesWithoutEcho() async throws {
+    let (h, clipboard) = await clipboardHarness()
+    let media = try await h.startSession()
+    media.emit(.state(.connected))
+    media.emit(.channelOpen(.clipboard))
+    let update = Rdesk_V1_ClipboardMessage.with {
+      $0.update = .with {
+        $0.seq = 7
+        $0.origin = .viewer
+        $0.items = [
+          .with { item in
+            item.mime = "text/plain"; item.data = Data("from Windows".utf8)
+          }
+        ]
+      }
+    }
+    media.emit(.channelMessage(.clipboard, try update.serializedBytes()))
+    #expect(await eventually { self.clipboardMessages(media).contains { $0.ack.seq == 7 } })
+    #expect(clipboard.writes.get() == ["from Windows"])
+    // What came from the viewer does not go back to it.
+    try await Task.sleep(for: .milliseconds(60))
+    #expect(clipboardMessages(media).filter { $0.update.seq > 0 }.isEmpty)
   }
 }

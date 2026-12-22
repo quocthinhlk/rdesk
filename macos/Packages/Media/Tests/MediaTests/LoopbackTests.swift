@@ -1,6 +1,8 @@
 import AgentCore
+import Capture
 import CoreVideo
 import Foundation
+import RDProto
 import Testing
 @preconcurrency import WebRTC
 
@@ -142,6 +144,15 @@ final class Collected: @unchecked Sendable {
     #expect(await eventually { events.all.contains(.channelMessage(.input, Data([9]))) })
 
     #expect(await eventually { await viewer.framesDecoded() > 3 })
+
+    // The pointer's look goes out on the cursor channel (needs a window server).
+    if CursorSnapshot.current() != nil {
+      let cursor = Task { await ScreenSessionMedia.sendCursor(to: agent) }
+      #expect(await eventually { !viewer.messages(on: "cursor").isEmpty })
+      cursor.cancel()
+      let state = try Rdesk_V1_CursorState(serializedBytes: try #require(viewer.messages(on: "cursor").first))
+      #expect(state.shapeID == 1 && !state.imagePng.isEmpty && state.width > 0)
+    }
     #expect(await agent.connectionType() == .p2P)
     let stats = await agent.encoderStats()
     #expect(stats.width == 640)
