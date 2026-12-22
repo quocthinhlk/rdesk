@@ -79,9 +79,10 @@
 - Test tự động cho `AgentController` của helper và cho giao diện; hiện mới kiểm bằng client XPC tạm và bằng tay (Đợt 2).
 - Hiện thời gian còn lại của quyền truy cập và nhắc trước khi hết hạn (Đợt 2).
 - Xác minh ADR-0014 trên máy thật: quyền TCC được gắn cho helper chạy bằng launchd, không phải cho app (Đợt 2).
-- Clipboard và truyền file giữa trình duyệt và Mac (Đợt 4).
+- Clipboard chữ đã làm (sau khi sửa lỗi trễ). Còn lại: ảnh, `text/html`, và truyền file (Đợt 4).
+- Chỉnh chất lượng khi chuyển động (mờ rồi mới nét): cần số Mbps, RTT và đường đi thật từ thanh công cụ trước khi đổi preset.
 - Nhiều màn hình: chọn màn hình hoặc chuyển qua lại; Đợt 3 chỉ truyền màn hình chính (Đợt 3).
-- Kênh `cursor`: gửi vị trí và hình con trỏ riêng để trình duyệt vẽ, thay cho con trỏ vẽ sẵn trong video (Đợt 3).
+- ~~Kênh `cursor`~~ — đã làm: trình duyệt vẽ con trỏ từ hình của Mac. Còn lại: ảnh 2x cho màn hình độ phân giải cao, ẩn con trỏ khi Mac ẩn nó (sau khi sửa lỗi trễ).
 - Mở khoá Mac từ xa ở Lock Screen: Đợt 3 chỉ đo và báo lại hành vi (Đợt 3).
 - Gõ chuỗi (`TextInput`) và IME (tiếng Việt, tiếng Nhật...): hiện chỉ gửi phím theo `KeyboardEvent.code` (Đợt 3).
 - Test tự động cho phần phiên của helper (`AgentController` + XPC) và cho chỉ báo trên menu bar (Đợt 3).

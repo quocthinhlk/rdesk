@@ -62,7 +62,12 @@ cần cả hai quyền này. Thiếu quyền nào thì Mac từ chối phiên (`
 - Menu và cửa sổ RDesk hiện "Being controlled from <trình duyệt>", thời điểm bắt đầu, kết nối trực tiếp hay qua relay.
 - Bấm **Disconnect** để ngắt ngay. Web nhận lý do "ended on the Mac".
 - Nếu bật thông báo, Mac báo khi phiên bắt đầu và khi phiên kết thúc (trừ khi bạn tự ngắt).
-- Chỉ màn hình chính được truyền đi. Con trỏ được vẽ sẵn trong video.
+- Chỉ màn hình chính được truyền đi. Con trỏ do trình duyệt vẽ từ hình con trỏ của Mac, nên di chuột không bị trễ.
+- Copy/paste chữ hai chiều, tự động: copy trên Mac thì chữ vào clipboard của máy đang điều khiển (khi tab RDesk đang
+  focus); bấm Ctrl+V trong tab RDesk thì clipboard của máy đó sang Mac rồi mới dán. Nội dung do trình quản lý mật khẩu
+  đánh dấu nhạy cảm không bao giờ được gửi đi. Ảnh và file chưa hỗ trợ.
+- Thanh công cụ trên web hiện đường đi (Direct / Relay), độ trễ vòng mạng (ms) và tốc độ video (Mbps). Relay nghĩa là
+  video đi vòng qua server; độ trễ cao chủ yếu đến từ đây.
 
 Khi token hết hạn hoặc bị thu hồi trên web, Mac bị ngắt ngay. App xoá khoá thiết bị, báo cho người dùng và chờ token mới.
 
