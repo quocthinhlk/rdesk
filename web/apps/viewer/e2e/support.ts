@@ -148,6 +148,23 @@ export async function lastAgentEventSeq(): Promise<number> {
   return (await agentEvents()).reduce((max, e) => Math.max(max, e.seq), 0);
 }
 
+/** Copies text on the fake Mac (POST /debug/clipboard), as if someone pressed Cmd+C there. */
+export async function copyOnAgent(text: string): Promise<void> {
+  const res = await fetch(`http://${debugAddr}/debug/clipboard`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ text }),
+  });
+  if (!res.ok) throw new Error(`debug/clipboard: ${res.status}`);
+}
+
+/** What the fake Mac's clipboard holds (GET /debug/state). */
+export async function agentClipboardText(): Promise<string | undefined> {
+  const res = await fetch(`http://${debugAddr}/debug/state`);
+  const state = (await res.json()) as { clipboard?: { items: { mime: string; data: string }[] } };
+  return state.clipboard?.items.find((i) => i.mime === 'text/plain')?.data;
+}
+
 /** Stops the fake agent that `task e2e:up` started in the background, if it runs. */
 export async function stopBackgroundAgent() {
   if (!existsSync(pidFile)) return;

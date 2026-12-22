@@ -1,6 +1,8 @@
 import { expect, type Locator, type Page, test } from '@playwright/test';
 import {
+  agentClipboardText,
   agentEvents,
+  copyOnAgent,
   deviceId,
   FakeAgent,
   freshTotp,
@@ -105,6 +107,46 @@ test.describe('devices', () => {
     await expect(page).toHaveURL(/\/devices$/);
     await expect(card(page).getByTestId('session-panel')).toHaveCount(0);
     await expect.poll(async () => (await agentEvents('session', since)).some((e) => e.name === 'closed')).toBe(true);
+  });
+
+  test('copy and paste both ways, and the network line', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await login(page);
+    await expect(badge(page)).toHaveAttribute('data-state', 'online');
+    await card(page).getByRole('button', { name: 'Connect', exact: true }).click();
+    await expect(page.getByTestId('session-state')).toHaveText('Connected', { timeout: 15_000 });
+    // Browser and fake agent run on one machine: the path is direct.
+    await expect(page.getByTestId('session-network')).toContainText('Direct', { timeout: 10_000 });
+
+    // This computer → Mac: the paste shortcut sends the clipboard first, then the key, as Cmd+V.
+    // Chrome fires its paste event only for the platform's shortcut: Ctrl+V on Windows (Ctrl → Cmd
+    // on), Cmd+V when the tests run on a Mac (Ctrl → Cmd off). The Mac gets the same keys either way.
+    const mac = process.platform === 'darwin';
+    if (mac) await page.getByLabel('Ctrl → Cmd').click();
+    const since = await lastAgentEventSeq();
+    await page.evaluate(() => navigator.clipboard.writeText('from Windows ✓'));
+    await page.getByTestId('remote-screen').focus();
+    await page.keyboard.press(mac ? 'Meta+KeyV' : 'Control+KeyV');
+    await expect.poll(agentClipboardText).toBe('from Windows ✓');
+    const keys = async () => (await agentEvents('input', since)).filter((e) => e.data?.key);
+    await expect
+      .poll(async () => (await keys()).map((e) => e.data?.key))
+      .toEqual([
+        expect.objectContaining({ code: 'MetaLeft', down: true, modifiers: 8 }),
+        expect.objectContaining({ code: 'KeyV', down: true, modifiers: 8 }),
+        expect.objectContaining({ code: 'KeyV', modifiers: 8 }),
+        expect.objectContaining({ code: 'MetaLeft' }),
+      ]);
+    const received = (await agentEvents('clipboard', since)).find((e) => e.name === 'received');
+    const vDown = (await keys()).find((e) => (e.data?.key as { code?: string }).code === 'KeyV');
+    expect(received && vDown && received.seq < vDown.seq).toBe(true);
+
+    // Mac → this computer: what is copied on the Mac lands in this browser's clipboard.
+    await copyOnAgent('from Mac ✓');
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('from Mac ✓');
+
+    await page.getByRole('button', { name: 'Disconnect' }).click();
+    await expect(page).toHaveURL(/\/devices$/);
   });
 
   test('connect, 409 in a second browser, takeover, disconnect', async ({ page, browser }, info) => {

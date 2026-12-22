@@ -313,6 +313,13 @@ export const en = {
     screenLabel: 'Remote screen of the Mac',
     focusHint: 'Click the screen to control the Mac. In full screen, shortcuts such as Alt+Tab also reach the Mac.',
     stats: (w: number, h: number, fps: number) => `${w}×${h} · ${Math.round(fps)} fps`,
+    path: { direct: 'Direct', 'relay-udp': 'Relay (UDP)', 'relay-tcp': 'Relay (TCP)', 'relay-tls': 'Relay (TLS)' },
+    network: (path: string, rttMs: number | null, kbps: number | null) =>
+      [path, rttMs === null ? null : `${rttMs} ms`, kbps === null ? null : `${(kbps / 1000).toFixed(1)} Mbps`]
+        .filter((part) => part !== null)
+        .join(' · '),
+    networkHint:
+      'Direct: the browser and the Mac talk to each other. Relay: the video goes through the RDesk server, which adds delay. The time is the network round trip.',
   },
   notFound: {
     title: 'Page not found',

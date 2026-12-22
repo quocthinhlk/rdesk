@@ -1,4 +1,5 @@
 import { SessionEndReason } from '@rdesk/proto';
+import type { NetworkStats } from '@rdesk/session-core';
 import { Badge, Button, cn, Switch, Tooltip, TooltipContent, TooltipTrigger } from '@rdesk/ui';
 import { useMutation } from '@tanstack/react-query';
 import { LoaderCircle, Maximize, Minimize, MonitorX, Unplug } from 'lucide-react';
@@ -43,10 +44,31 @@ export function SessionPage() {
   const [hasPicture, setHasPicture] = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
   const frameRef = useRef<HTMLDivElement>(null);
+  const [network, setNetwork] = useState<NetworkStats | null>(null);
 
   useEffect(() => {
     view.session.setQuality(qualityPresets[quality]);
   }, [quality, view.session]);
+
+  // The media path, round trip and bitrate, every two seconds while connected.
+  useEffect(() => {
+    if (view.state !== 'connected') {
+      setNetwork(null);
+      return;
+    }
+    let live = true;
+    const sample = () =>
+      void view.session
+        .networkStats()
+        .then((n) => live && setNetwork(n))
+        .catch(() => {});
+    sample();
+    const timer = window.setInterval(sample, 2000);
+    return () => {
+      live = false;
+      window.clearInterval(timer);
+    };
+  }, [view.state, view.session]);
 
   useEffect(() => {
     const onChange = () => {
@@ -104,6 +126,22 @@ export function SessionPage() {
           <span className="text-muted-foreground tabular-nums" data-testid="session-stats">
             {t.session.stats(stats.width, stats.height, stats.captureFps)}
           </span>
+        )}
+        {network && view.state === 'connected' && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span
+                className={cn(
+                  'tabular-nums',
+                  network.path === 'direct' ? 'text-muted-foreground' : 'text-amber-600 dark:text-amber-500',
+                )}
+                data-testid="session-network"
+              >
+                {t.session.network(t.session.path[network.path], network.rttMs, network.receiveKbps)}
+              </span>
+            </TooltipTrigger>
+            <TooltipContent className="max-w-xs">{t.session.networkHint}</TooltipContent>
+          </Tooltip>
         )}
         <div className="ml-auto flex flex-wrap items-center gap-3">
           <div className="flex items-center gap-2">

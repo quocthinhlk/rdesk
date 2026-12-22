@@ -1,6 +1,9 @@
-import { create, fromBinary, toBinary } from '@bufbuild/protobuf';
+import { create, fromBinary, type MessageInitShape, toBinary } from '@bufbuild/protobuf';
 import {
+  ClipboardMessageSchema,
+  ClipboardOrigin,
   ControlMessageSchema,
+  CursorStateSchema,
   QualityPreset,
   SessionEndReason,
   type Signal,
@@ -266,5 +269,83 @@ describe('RemoteSession', () => {
     expect(conn.left).toEqual(['s-1']);
     expect(ended).toEqual([]);
     expect(session.state).toBe('ended');
+  });
+
+  describe('clipboard', () => {
+    const connected = async () => {
+      const t = setup();
+      t.session.start();
+      t.signal({ case: 'offer', value: { sdp: 'v=0 offer' } } as Signal['payload']);
+      await flush();
+      const ch = t.peer().openChannel('clipboard');
+      return { ...t, ch };
+    };
+    const sentMessages = (ch: { sent: Uint8Array[] }) => ch.sent.map((b) => fromBinary(ClipboardMessageSchema, b));
+    const fromAgent = (init: MessageInitShape<typeof ClipboardMessageSchema>) =>
+      toBinary(ClipboardMessageSchema, create(ClipboardMessageSchema, init)).slice().buffer;
+
+    it('sends text and resolves once the Mac acknowledges it', async () => {
+      const { session, ch } = await connected();
+      const done = session.sendClipboardText('xin chào');
+      const [msg] = sentMessages(ch);
+      expect(msg?.payload.case).toBe('update');
+      const update = msg?.payload.case === 'update' ? msg.payload.value : undefined;
+      expect(update?.seq).toBe(1n);
+      expect(update?.origin).toBe(ClipboardOrigin.VIEWER);
+      expect(new TextDecoder().decode(update?.items[0]?.data)).toBe('xin chào');
+
+      ch.onmessage?.({ data: fromAgent({ payload: { case: 'ack', value: { seq: 1n } } }) });
+      await expect(done).resolves.toBe(true);
+      // The Mac has it already: nothing goes out again.
+      await expect(session.sendClipboardText('xin chào')).resolves.toBe(true);
+      expect(ch.sent).toHaveLength(1);
+    });
+
+    it('gives up without an ack, and refuses empty or oversized text', async () => {
+      const { session, ch } = await connected();
+      const done = session.sendClipboardText('lost', 500);
+      await vi.advanceTimersByTimeAsync(500);
+      await expect(done).resolves.toBe(false);
+      await expect(session.sendClipboardText('')).resolves.toBe(false);
+      await expect(session.sendClipboardText('x'.repeat(60 * 1024 + 1))).resolves.toBe(false);
+      expect(ch.sent).toHaveLength(1);
+    });
+
+    it('passes text from the Mac on, acknowledges it and does not send it back', async () => {
+      const { session, ch } = await connected();
+      const got: string[] = [];
+      session.on('clipboard', ({ text }) => got.push(text));
+      const update = {
+        seq: 4n,
+        origin: ClipboardOrigin.AGENT,
+        items: [{ mime: 'text/plain', data: new TextEncoder().encode('from Mac') }],
+      };
+      ch.onmessage?.({ data: fromAgent({ payload: { case: 'update', value: update } }) });
+      expect(got).toEqual(['from Mac']);
+      const ack = sentMessages(ch)[0];
+      expect(ack?.payload.case === 'ack' && ack.payload.value.seq).toBe(4n);
+      await expect(session.sendClipboardText('from Mac')).resolves.toBe(true);
+      expect(ch.sent).toHaveLength(1);
+    });
+  });
+
+  it('passes the pointer look on', async () => {
+    const { session, signal, peer } = setup();
+    session.start();
+    signal({ case: 'offer', value: { sdp: 'v=0 offer' } } as Signal['payload']);
+    await flush();
+    const ch = peer().openChannel('cursor');
+    const shapes: number[] = [];
+    session.on('cursor', (c) => shapes.push(c.shapeId));
+    const state = create(CursorStateSchema, {
+      shapeId: 3,
+      imagePng: new Uint8Array([1]),
+      width: 28,
+      height: 40,
+      visible: true,
+    });
+    ch.onmessage?.({ data: toBinary(CursorStateSchema, state).slice().buffer });
+    ch.onmessage?.({ data: new Uint8Array([0xff, 0xff]).buffer });
+    expect(shapes).toEqual([3]);
   });
 });
