@@ -1,12 +1,16 @@
 // Shared pieces of the public self learning site: page frame, header, footer and course cards.
 import { cn } from '@rdesk/ui';
-import { ArrowRight, BrainCircuit, Clock, CodeXml, Megaphone, Server, Signal } from 'lucide-react';
+import { ArrowRight, Clock, Signal } from 'lucide-react';
 import { type ReactNode, useEffect } from 'react';
 import { Link, useLocation } from 'react-router';
 import { useDocumentTitle } from '../lib/use-title.ts';
 import { t } from '../strings/index.ts';
-import { type CategoryId, type Course, categories, categoryOf, lessonCount } from './catalog.ts';
+import { type Course, categories, lessonCount } from './catalog.ts';
+import { CategoryTag } from './category.tsx';
+import { CourseCover } from './cover.tsx';
 import { Logo } from './logo.tsx';
+
+export { CategoryIcon, CategoryTag } from './category.tsx';
 
 const L = t.landing;
 
@@ -146,32 +150,6 @@ export function SectionHeading({ title, lead, id }: { title: string; lead?: stri
   );
 }
 
-const categoryStyle: Record<CategoryId, { icon: typeof Megaphone; tone: string }> = {
-  marketing: { icon: Megaphone, tone: 'bg-rose-400/10 text-rose-300' },
-  ai: { icon: BrainCircuit, tone: 'bg-violet-400/10 text-violet-300' },
-  web: { icon: CodeXml, tone: 'bg-sky-400/10 text-sky-300' },
-  tech: { icon: Server, tone: 'bg-emerald-400/10 text-emerald-300' },
-};
-
-export function CategoryIcon({ id, className }: { id: CategoryId; className?: string }) {
-  const { icon: Icon, tone } = categoryStyle[id];
-  return (
-    <span className={cn('flex size-11 items-center justify-center rounded-lg', tone, className)}>
-      <Icon className="size-5" aria-hidden />
-    </span>
-  );
-}
-
-export function CategoryTag({ id }: { id: CategoryId }) {
-  return (
-    <span
-      className={cn('rounded px-2 py-0.5 text-[11px] font-semibold uppercase tracking-wider', categoryStyle[id].tone)}
-    >
-      {categoryOf(id).name}
-    </span>
-  );
-}
-
 export function CourseMeta({ course, className }: { course: Course; className?: string }) {
   return (
     <p className={cn('flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-slate-400', className)}>
@@ -192,19 +170,22 @@ export function CourseCard({ course }: { course: Course }) {
   return (
     <Link
       to={`/courses/${course.slug}`}
-      className="group flex h-full flex-col rounded-xl border border-white/[0.07] bg-white/[0.02] p-6 transition-colors hover:border-brand/40 hover:bg-white/[0.035]"
+      className="group flex h-full flex-col overflow-hidden rounded-xl border border-white/[0.07] bg-white/[0.02] transition-colors hover:border-brand/40 hover:bg-white/[0.035]"
     >
-      <span className="self-start">
-        <CategoryTag id={course.category} />
-      </span>
-      <h3 className="mt-4 text-lg font-semibold leading-snug text-white group-hover:text-brand">{course.title}</h3>
-      <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-400">{course.tagline}</p>
-      <div className="mt-6 flex items-center justify-between border-t border-white/[0.06] pt-4">
-        <CourseMeta course={course} />
-        <ArrowRight
-          className="size-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
-          aria-hidden
-        />
+      <CourseCover course={course} className="h-36 border-b border-white/[0.06]" />
+      <div className="flex flex-1 flex-col p-6">
+        <span className="self-start">
+          <CategoryTag id={course.category} />
+        </span>
+        <h3 className="mt-4 text-lg font-semibold leading-snug text-white group-hover:text-brand">{course.title}</h3>
+        <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-400">{course.tagline}</p>
+        <div className="mt-6 flex items-center justify-between gap-3 border-t border-white/[0.06] pt-4">
+          <CourseMeta course={course} />
+          <ArrowRight
+            className="size-4 shrink-0 text-slate-500 transition-transform group-hover:translate-x-0.5 group-hover:text-brand"
+            aria-hidden
+          />
+        </div>
       </div>
     </Link>
   );

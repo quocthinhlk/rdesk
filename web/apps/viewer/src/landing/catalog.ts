@@ -76,7 +76,7 @@ export const courses: Course[] = [
     weeks: 4,
     hoursPerWeek: '3–4',
     about:
-      'A map of the whole field before you specialise. You will learn the customer journey, the main channels and how they work together, and you will write a simple marketing plan for a real or imagined small business.',
+      'A map of the whole field before you specialize. You will learn the customer journey, the main channels and how they work together, and you will write a simple marketing plan for a real or imagined small business.',
     outcomes: [
       'Describe a customer journey from first contact to purchase',
       'Explain owned, earned and paid channels and when each fits',
@@ -296,7 +296,7 @@ export const courses: Course[] = [
       },
       {
         title: 'Classification',
-        lessons: ['Logistic regression', 'Accuracy, precision, recall', 'Overfitting and regularisation'],
+        lessons: ['Logistic regression', 'Accuracy, precision, recall', 'Overfitting and regularization'],
         project: 'A classifier with an honest evaluation',
       },
       {
@@ -381,7 +381,7 @@ export const courses: Course[] = [
       'Every website starts here. You will write semantic HTML, style it with modern CSS, lay pages out with Flexbox and Grid, and publish a small site of your own.',
     outcomes: [
       'Structure content with semantic HTML',
-      'Style text, colour and spacing with CSS',
+      'Style text, color and spacing with CSS',
       'Lay out pages with Flexbox and Grid',
       'Make pages work on phones and large screens',
       'Publish a site on the web for free',
@@ -396,7 +396,7 @@ export const courses: Course[] = [
       },
       {
         title: 'CSS basics',
-        lessons: ['Selectors and the cascade', 'The box model', 'Typography and colour'],
+        lessons: ['Selectors and the cascade', 'The box model', 'Typography and color'],
         project: 'Style your profile page',
       },
       {
@@ -547,7 +547,7 @@ export const courses: Course[] = [
       {
         title: 'The shell',
         lessons: ['Files and directories', 'Pipes and redirection', 'Finding things'],
-        project: 'Organise a messy folder with commands',
+        project: 'Organize a messy folder with commands',
       },
       {
         title: 'Scripting',
@@ -599,7 +599,7 @@ export const courses: Course[] = [
       {
         title: 'Containers',
         lessons: ['Images and containers', 'Dockerfiles', 'Compose and volumes'],
-        project: 'Containerise a small web app and its database',
+        project: 'Containerize a small web app and its database',
       },
       {
         title: 'A server of your own',
@@ -634,7 +634,7 @@ export const courses: Course[] = [
       'Security is part of everyone’s job. You will learn how accounts get taken over, how the most common web attacks work, and the habits and defences that stop them.',
     outcomes: [
       'Protect accounts with password managers and two-factor sign-in',
-      'Recognise phishing and social engineering',
+      'Recognize phishing and social engineering',
       'Explain the OWASP Top 10 in plain words',
       'Find and fix injection and cross-site scripting bugs in a lab',
       'Handle secrets and personal data carefully',

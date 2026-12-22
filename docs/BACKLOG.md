@@ -89,4 +89,4 @@
 - `swift test` của một package có thể giữ danh sách file cũ của AgentCore sau khi thêm file mới; chạy
   `swift package clean --package-path <package>` nếu gặp "cannot find type" (Đợt 3).
 - Bản ad hoc phải tắt library validation để nạp `WebRTC.framework` (`Config/AdHoc.entitlements`); kiểm lại khi ký Developer ID rằng không cần entitlement này (Đợt 3).
-- Trang chủ selflearning.tech: thêm nguồn tin khác (Lobsters, blog kỹ thuật qua RSS), lưu bộ nhớ đệm tin vào DB để không trống sau khi server khởi động lại.
+- Trang self learning: nội dung bài hiện do Claude viết, cần người đọc duyệt lại (nhất là chi tiết dễ thay đổi: giới hạn quảng cáo, Core Web Vitals, phiên bản GitHub Actions, OWASP Top 10); một số bài ngắn hơn 500 chữ; trang danh mục riêng; bản tiếng Việt nếu cần.

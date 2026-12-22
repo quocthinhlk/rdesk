@@ -116,6 +116,23 @@ test.describe('auth', () => {
       'https://moz.com/beginners-guide-to-seo',
     );
 
+    // Lessons have content, a quiz and progress kept in this browser.
+    await page.getByRole('link', { name: 'Start the first lesson' }).click();
+    await expect(page).toHaveURL(/\/courses\/seo-and-content\/lessons\/1-1$/);
+    await expect(page.getByRole('heading', { name: 'Key takeaways' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Check yourself' })).toBeVisible();
+    await page.locator('fieldset').first().getByRole('button').first().click();
+    await expect(page.locator('fieldset').first().getByRole('status')).toBeVisible();
+    await page.getByRole('button', { name: 'Mark lesson as complete' }).click();
+    await page.getByRole('link', { name: /Next lesson/ }).click();
+    await expect(page).toHaveURL(/\/lessons\/1-2$/);
+    await page.goto('/courses/seo-and-content');
+    await expect(page.getByText('1 of 14 lessons done')).toBeVisible();
+    await expect(page.getByRole('link', { name: /Continue learning/ })).toHaveAttribute(
+      'href',
+      '/courses/seo-and-content/lessons/1-2',
+    );
+
     // An unknown course says so.
     await page.goto('/courses/nope');
     await expect(page.getByRole('heading', { name: 'Course not found' })).toBeVisible();

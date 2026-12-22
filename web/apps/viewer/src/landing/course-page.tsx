@@ -1,9 +1,14 @@
 // /courses/:slug: one course's study path.
+
+import { cn } from '@rdesk/ui';
 import { ArrowRight, ArrowUpRight, BookOpen, Check, ChevronDown, Clock, Layers, Wrench } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { t } from '../strings/index.ts';
 import { type Course, categoryOf, courses, lessonCount } from './catalog.ts';
+import { lessonId } from './content-loader.ts';
+import { CourseCover } from './cover.tsx';
+import { useCourseProgress } from './progress.ts';
 import { CategoryTag, CourseCard, CourseMeta, PrimaryLink, SecondaryLink, Shell, SitePage } from './site.tsx';
 
 const L = t.landing;
@@ -32,42 +37,56 @@ function Missing() {
 function CourseView({ course }: { course: Course }) {
   const category = categoryOf(course.category);
   const related = courses.filter((c) => c.category === course.category && c.slug !== course.slug);
-  const first = course.resources[0];
+  const { done } = useCourseProgress(course.slug);
+  const ids = course.modules.flatMap((m, mi) => m.lessons.map((_, li) => lessonId(mi, li)));
+  const nextId = ids.find((id) => !done.includes(id)) ?? ids[0] ?? '1-1';
+  const total = ids.length;
+  const finished = ids.filter((id) => done.includes(id)).length;
   return (
     <SitePage title={L.pageTitle(course.title)}>
       <section className="border-b border-white/[0.06]">
-        <Shell className="py-12 sm:py-16">
-          <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate-500">
-            <Link to="/courses" className="hover:text-white">
-              {L.breadcrumbCourses}
-            </Link>
-            <span aria-hidden>/</span>
-            <Link to={`/courses?category=${category.id}`} className="hover:text-white">
-              {category.name}
-            </Link>
-          </nav>
-          <div className="mt-6">
-            <CategoryTag id={course.category} />
-          </div>
-          <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
-            {course.title}
-          </h1>
-          <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate-400">{course.tagline}</p>
-          <CourseMeta course={course} className="mt-6" />
-          <div className="mt-8 flex flex-wrap gap-3">
-            {first && (
-              <a
-                href={first.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-md bg-brand-strong px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-brand"
-              >
-                {L.startCourse}
-                <ArrowUpRight className="size-4" aria-hidden />
-              </a>
+        <Shell className="grid grid-cols-1 items-center gap-10 py-12 sm:py-16 lg:grid-cols-[1.25fr_1fr]">
+          <div className="min-w-0">
+            <nav aria-label="Breadcrumb" className="flex items-center gap-2 text-sm text-slate-500">
+              <Link to="/courses" className="hover:text-white">
+                {L.breadcrumbCourses}
+              </Link>
+              <span aria-hidden>/</span>
+              <Link to={`/courses?category=${category.id}`} className="hover:text-white">
+                {category.name}
+              </Link>
+            </nav>
+            <div className="mt-6">
+              <CategoryTag id={course.category} />
+            </div>
+            <h1 className="mt-4 max-w-3xl text-4xl font-bold leading-tight tracking-tight text-white sm:text-5xl">
+              {course.title}
+            </h1>
+            <p className="mt-4 max-w-2xl text-lg leading-relaxed text-slate-400">{course.tagline}</p>
+            <CourseMeta course={course} className="mt-6" />
+            <div className="mt-8 flex flex-wrap gap-3">
+              <PrimaryLink to={`/courses/${course.slug}/lessons/${nextId}`}>
+                {finished > 0 ? L.continueLesson : L.startLesson}
+                <ArrowRight className="size-4" aria-hidden />
+              </PrimaryLink>
+              <SecondaryLink to="#syllabus">{L.seeSyllabus}</SecondaryLink>
+            </div>
+            {finished > 0 && (
+              <div className="mt-6 max-w-sm">
+                <p className="text-xs text-slate-400">{L.progress(finished, total)}</p>
+                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-white/[0.06]">
+                  <div
+                    className="h-full rounded-full bg-emerald-400"
+                    style={{ width: `${(finished / total) * 100}%` }}
+                  />
+                </div>
+              </div>
             )}
-            <SecondaryLink to="#syllabus">{L.seeSyllabus}</SecondaryLink>
           </div>
+          <CourseCover
+            course={course}
+            className="aspect-[2/1] rounded-2xl border border-white/[0.08] shadow-2xl shadow-black/40"
+          />
         </Shell>
       </section>
 
@@ -107,14 +126,34 @@ function CourseView({ course }: { course: Course }) {
                     </summary>
                     <div className="border-t border-white/[0.06] px-5 py-4">
                       <ol className="space-y-2.5">
-                        {m.lessons.map((lesson, j) => (
-                          <li key={lesson} className="flex gap-3 text-sm text-slate-300">
-                            <span className="w-8 shrink-0 font-mono text-xs leading-5 text-slate-500">
-                              {i + 1}.{j + 1}
-                            </span>
-                            {lesson}
-                          </li>
-                        ))}
+                        {m.lessons.map((lesson, j) => {
+                          const id = lessonId(i, j);
+                          const isDone = done.includes(id);
+                          return (
+                            <li key={lesson}>
+                              <Link
+                                to={`/courses/${course.slug}/lessons/${id}`}
+                                className="group -mx-2 flex items-center gap-3 rounded-md px-2 py-1.5 text-sm text-slate-300 hover:bg-white/[0.04] hover:text-white"
+                              >
+                                <span
+                                  className={cn(
+                                    'flex size-5 shrink-0 items-center justify-center rounded-full border font-mono text-[10px]',
+                                    isDone
+                                      ? 'border-emerald-400 bg-emerald-400 text-slate-950'
+                                      : 'border-white/15 text-slate-500',
+                                  )}
+                                >
+                                  {isDone ? <Check className="size-3" strokeWidth={3} aria-hidden /> : j + 1}
+                                </span>
+                                <span className="flex-1">{lesson}</span>
+                                <ArrowRight
+                                  className="size-3.5 text-slate-600 opacity-0 transition-opacity group-hover:opacity-100"
+                                  aria-hidden
+                                />
+                              </Link>
+                            </li>
+                          );
+                        })}
                       </ol>
                       <p className="mt-4 flex items-start gap-2 rounded-lg bg-brand/[0.07] px-3.5 py-2.5 text-sm text-slate-200">
                         <Wrench className="mt-0.5 size-4 shrink-0 text-brand" aria-hidden />

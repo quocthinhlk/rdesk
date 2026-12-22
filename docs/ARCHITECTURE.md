@@ -31,7 +31,7 @@ flowchart TB
 
 | Thành phần | Thư mục | Vai trò |
 |---|---|---|
-| Server | [server/](../server/) | Xác thực, thiết bị, presence, khóa phiên, signaling, cấp credential TURN, audit, tin công nghệ cho trang chủ |
+| Server | [server/](../server/) | Xác thực, thiết bị, presence, khóa phiên, signaling, cấp credential TURN, audit |
 | Web client | [web/](../web/) | Đăng nhập, danh sách thiết bị, hiển thị video, gửi input |
 | Agent macOS | [macos/](../macos/) | Capture, encode, nhận input, clipboard, file |
 | Hạ tầng | [deploy/](../deploy/) | Compose, Caddy, coturn |
@@ -59,10 +59,6 @@ flowchart LR
   Store --> PG[("PostgreSQL")]
 ```
 
-Module `news` không có store: nó lấy tiêu đề từ Hacker News (Algolia API) và DEV mỗi 15 phút, giữ trong bộ nhớ và phục
-vụ công khai ở `GET /v1/news` cho trang chủ. Đây là kết nối ra ngoài duy nhất của server ngoài TURN. Một nguồn lỗi thì
-giữ danh sách cũ của nguồn đó. Server chỉ lưu tiêu đề, link gốc và số điểm, không lưu nội dung bài.
-
 ### Agent macOS
 
 `RDesk.app` chỉ là giao diện. Mọi việc nặng chạy trong `RDeskSessionHelper`. `AgentCore` chứa logic và chỉ phụ thuộc vào protocol; các package `Capture`, `Media`, `Input`... hiện thực các protocol đó bằng API của hệ thống ([ADR-0003](adr/0003-native-swift-agent.md)).
@@ -82,10 +78,15 @@ Trong một phiên (Đợt 3):
 
 ### Web client
 
-`apps/viewer` là ứng dụng React. Trang `/` là trang công khai "selflearning.tech": 4 lộ trình tự học (link tới tài liệu miễn phí
-của chính nhà phát hành), tin công nghệ trong ngày (link về bài gốc, hiện 10 bài mỗi lần) và checklist tự học lưu trong
-`localStorage` của trình duyệt. Trang này không có link nào vào app; muốn đăng nhập thì gõ `/login`. Người đã đăng nhập vào `/` được
-chuyển sang `/devices`. Tiêu đề tab là "selflearning.tech" ở trang công khai và "RDesk" sau khi đăng nhập. Logic phiên nằm trong `packages/session-core`, không phụ thuộc React ([ADR-0008](adr/0008-framework-free-session-core.md)). `packages/api-client` và `packages/proto` chứa code sinh từ contract.
+`apps/viewer` là ứng dụng React. Trang `/` là trang công khai "self learning" (selflearning.tech): 4 danh mục (Marketing, AI, Web development, Tech
+foundations), 12 khóa học, mỗi khóa có trang riêng `/courses/:slug` (giới thiệu, kỹ năng, giáo trình theo module, dự án,
+tài liệu miễn phí của nhà phát hành gốc), và `/courses?category=` để lọc. Mỗi bài (150 bài) có trang
+`/courses/:slug/lessons/:module-:bài` gồm phần giảng, ý chính, bài tập và quiz; tiến độ học lưu trong `localStorage`
+(`selflearning.progress`). Danh mục khóa nằm trong `apps/viewer/src/landing/catalog.ts`, nội dung bài nằm trong
+`apps/viewer/src/landing/content/<slug>.ts` (mỗi khóa một chunk, chỉ tải khi mở bài), không gọi server. Test
+`landing/content.test.ts` bắt nội dung khớp giáo trình và chỉ link tới tài liệu của khóa. Không có link nào vào app; muốn đăng nhập thì gõ `/login`.
+Người đã đăng nhập vào `/` được chuyển sang `/devices`; các trang `/courses` mở cho mọi người. Tiêu đề tab là
+"selflearning.tech" hoặc "<khóa học> · self learning" ở trang công khai, "RDesk" sau khi đăng nhập. Logic phiên nằm trong `packages/session-core`, không phụ thuộc React ([ADR-0008](adr/0008-framework-free-session-core.md)). `packages/api-client` và `packages/proto` chứa code sinh từ contract.
 
 ## 4. Luồng chính
 

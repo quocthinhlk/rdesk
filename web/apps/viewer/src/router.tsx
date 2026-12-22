@@ -5,6 +5,7 @@ import { FullPageSpinner } from './components/full-page-spinner.tsx';
 import { CoursePage } from './landing/course-page.tsx';
 import { CoursesPage } from './landing/courses-page.tsx';
 import { HomePage } from './landing/home-page.tsx';
+import { LessonPage } from './landing/lesson-page.tsx';
 import { ForgotPasswordPage } from './routes/forgot-password.tsx';
 import { LoginPage } from './routes/login.tsx';
 import { NotFoundPage } from './routes/not-found.tsx';
@@ -29,6 +30,7 @@ export const router = createBrowserRouter([
   // The course pages are open to everyone, signed in or not.
   { path: '/courses', element: <CoursesPage /> },
   { path: '/courses/:slug', element: <CoursePage /> },
+  { path: '/courses/:slug/lessons/:lessonId', element: <LessonPage /> },
   { path: '/login', element: publicPage(<LoginPage />) },
   { path: '/login/totp', element: publicPage(<TotpPage />) },
   { path: '/login/totp-setup', element: publicPage(<TotpSetupPage />) },
